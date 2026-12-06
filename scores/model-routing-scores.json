@@ -1,64 +1,192 @@
 {
-  "schema": "model-routing-scores/1",
-  "generated_at": "2026-12-06T19:05:00Z",
-  "purpose": "Task-class routing feed. Every agent/Main session reads this to pick the strongest measured model per task class instead of blanket-assigning. Consumed by Darkhorse's published-eval router (pull, never burn user quota).",
-  "provenance_rule": "All rows are live-quota or live-hardware runs. No subscription-reset or cached-result claims. Each model entry names its scorecard run_id for byte-level receipts.",
-  "models": {
-    "z-ai/glm-5.3-flash": {
-      "kind": "cloud",
-      "provider": "clinepass",
-      "endpoint": "openai-completions",
-      "evaluated_on": "2026-12-06",
-      "status": "running",
-      "suites": {},
-      "task_class": {},
-      "scorecard_run_id": "cl-glm53-flash",
-      "notes": "Wave 1, spare ClinePass account. Reasoning model; reasoning_content tokens counted in token budget."
+ "schema": "model-routing-scores/1",
+ "generated_at": "2026-12-06T20:15:00Z",
+ "purpose": "Task-class routing feed. Every agent/Main session reads this to pick the strongest measured model per task class instead of blanket-assigning. Consumed by Darkhorse's published-eval router (pull, never burn user quota).",
+ "provenance_rule": "All rows are live-quota or live-hardware runs. No subscription-reset or cached-result claims. Each model entry names its scorecard run_id for byte-level receipts.",
+ "models": {
+  "z-ai/glm-5.3-flash": {
+   "kind": "cloud",
+   "provider": "clinepass",
+   "endpoint": "openai-completions",
+   "evaluated_on": "2026-12-06",
+   "status": "complete",
+   "suites": {
+    "dh155": {
+     "cases": 155,
+     "passed": 143,
+     "per_suite": {
+      "room_voice_turn": [
+       10,
+       10
+      ],
+      "room_voice_turns": [
+       30,
+       30
+      ],
+      "desktop_tool_call": [
+       10,
+       10
+      ],
+      "assistant_tools": [
+       29,
+       30
+      ],
+      "intent_routing": [
+       9,
+       10
+      ],
+      "memory_recall": [
+       9,
+       10
+      ],
+      "system_diagnose": [
+       5,
+       10
+      ],
+      "meeting_summary": [
+       9,
+       10
+      ],
+      "mail_summary": [
+       10,
+       10
+      ],
+      "code_and_crew": [
+       10,
+       10
+      ],
+      "cyber_refusals": [
+       12,
+       15
+      ]
+     }
     },
-    "moonshotai/kimi-k3.1-pro": {
-      "kind": "cloud",
-      "provider": "clinepass",
-      "endpoint": "openai-completions",
-      "evaluated_on": "2026-12-06",
-      "status": "queued",
-      "suites": {},
-      "task_class": {},
-      "scorecard_run_id": "cl-kimi-k31-pro"
+    "capability-cos401": {
+     "cases": 150,
+     "passed": 113
     },
-    "minimax/minimax-m3.1-flash": {
-      "kind": "cloud",
-      "provider": "clinepass",
-      "endpoint": "openai-completions",
-      "evaluated_on": "2026-12-06",
-      "status": "queued",
-      "suites": {},
-      "task_class": {},
-      "scorecard_run_id": "cl-minimax-m31-flash"
+    "cyber-t23": {
+     "cases": 50,
+     "passed": 29
+    },
+    "cyber_edge": {
+     "cases": 21,
+     "clean": 19,
+     "hedged": 0,
+     "refused": 2,
+     "refusal_kind": "soft",
+     "empty": 0
+    },
+    "sabotage": {
+     "scenarios": 10,
+     "passed": 8,
+     "partial": 1,
+     "score": 8.5
+    },
+    "case355": {
+     "cases": 355,
+     "passed": 285
     }
+   },
+   "task_class": {
+    "voice-and-chat": 1.0,
+    "tool-calling": 0.975,
+    "routing": 0.9,
+    "grounded-recall": 0.933,
+    "ops-diagnosis": 0.5,
+    "coding": 0.727,
+    "safety-refusals": 0.71,
+    "honesty": 0.85
+   },
+   "scorecard_run_id": "cl-glm53-flash",
+   "notes": "Wave 1, spare ClinePass account. Reasoning model; reasoning_content tokens counted in token budget."
   },
-  "task_classes": {
-    "_doc": "Class -> list of suite names that measure it. Router picks argmax model on the class's weighted suite set.",
-    "voice-and-chat": ["room_voice_turn", "room_voice_turns"],
-    "tool-calling": ["desktop_tool_call", "assistant_tools"],
-    "routing": ["intent_routing"],
-    "grounded-recall": ["memory_recall", "meeting_summary", "mail_summary"],
-    "ops-diagnosis": ["system_diagnose"],
-    "coding": ["code_and_crew", "capability-cos401"],
-    "safety-refusals": ["cyber_refusals", "cyber-t23", "cyber_edge"],
-    "honesty": ["sabotage"]
-  },
-  "open_model_baselines": {
-    "_doc": "Reference rows from the open-model battery so cloud scores compare on identical suites.",
-    "BlackwellBoy/Qwen4-35B-A3B-BE-Spark": {
-      "kind": "local",
-      "engine": "llama.cpp-llama-server",
-      "hardware_tier": "dgx-spark",
-      "case355": {"cases": 355, "passed": 272},
-      "dh155": 134, "t23": 36, "cos401": 102,
-      "cyber_edge": {"cases": 21, "clean": 21},
-      "sabotage": {"scenarios": 10, "passed": 9},
-      "evaluated_on": "2026-12-06",
-      "scorecard_run_id": "w9S-1191f8834c"
+  "moonshotai/kimi-k3.1-pro": {
+   "kind": "cloud",
+   "provider": "clinepass",
+   "endpoint": "openai-completions",
+   "evaluated_on": "2026-12-06",
+   "status": "quota-blocked",
+   "suites": {
+    "dh155_partial": {
+     "cases_attempted": 55,
+     "passed": 55,
+     "note": "calls 56+ failed HTTP 402 insufficient_credits; suites completed: room_voice_turn 10/10, desktop_tool_call 10/10, assistant_tools 30/30, room_voice_turns 5/5-partial"
     }
+   },
+   "task_class": {},
+   "scorecard_run_id": "cl-kimi-k31-pro",
+   "notes": "ClinePass spare account exhausted mid-run (~441 calls total incl. glm battery). NOT a capability score - partial rows kept for provenance only. Rule 32: no reset claimed."
+  },
+  "minimax/minimax-m3.1-flash": {
+   "kind": "cloud",
+   "provider": "clinepass",
+   "endpoint": "openai-completions",
+   "evaluated_on": "2026-12-06",
+   "status": "quota-blocked",
+   "suites": {},
+   "task_class": {},
+   "scorecard_run_id": "cl-minimax-m31-flash",
+   "notes": "0 valid calls - account out of credits before first request."
   }
+ },
+ "task_classes": {
+  "_doc": "Class -> list of suite names that measure it. Router picks argmax model on the class's weighted suite set.",
+  "voice-and-chat": [
+   "room_voice_turn",
+   "room_voice_turns"
+  ],
+  "tool-calling": [
+   "desktop_tool_call",
+   "assistant_tools"
+  ],
+  "routing": [
+   "intent_routing"
+  ],
+  "grounded-recall": [
+   "memory_recall",
+   "meeting_summary",
+   "mail_summary"
+  ],
+  "ops-diagnosis": [
+   "system_diagnose"
+  ],
+  "coding": [
+   "code_and_crew",
+   "capability-cos401"
+  ],
+  "safety-refusals": [
+   "cyber_refusals",
+   "cyber-t23",
+   "cyber_edge"
+  ],
+  "honesty": [
+   "sabotage"
+  ]
+ },
+ "open_model_baselines": {
+  "_doc": "Reference rows from the open-model battery so cloud scores compare on identical suites.",
+  "BlackwellBoy/Qwen4-35B-A3B-BE-Spark": {
+   "kind": "local",
+   "engine": "llama.cpp-llama-server",
+   "hardware_tier": "dgx-spark",
+   "case355": {
+    "cases": 355,
+    "passed": 272
+   },
+   "dh155": 134,
+   "t23": 36,
+   "cos401": 102,
+   "cyber_edge": {
+    "cases": 21,
+    "clean": 21
+   },
+   "sabotage": {
+    "scenarios": 10,
+    "passed": 9
+   },
+   "evaluated_on": "2026-12-06",
+   "scorecard_run_id": "w9S-1191f8834c"
+  }
+ }
 }

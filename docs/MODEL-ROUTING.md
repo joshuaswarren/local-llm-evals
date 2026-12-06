@@ -14,7 +14,7 @@ agent sessions pick the strongest model per task class.
   "engine": "<local engine only, e.g. llama.cpp-llama-server>",
   "hardware_tier": "<local models only, standard-bench/1 tier>",
   "evaluated_on": "YYYY-MM-DD",
-  "status": "queued" | "running" | "complete" | "stale",
+  "status": "queued" | "running" | "complete" | "stale" | "quota-blocked",
   "suites": { "<suite>": {"cases": N, "passed": N, "score": 0..1} },
   "task_class": { "<class>": 0..1 },
   "scorecard_run_id": "<standard-bench/1 run id for receipts>"
@@ -28,6 +28,9 @@ agent sessions pick the strongest model per task class.
   class's suites listed in `task_classes`.
 - `status: stale` when `evaluated_on` is older than the provider's model
   version pinning allows.
+- `status: quota-blocked` when the account's credits ran out mid-battery.
+  Partial rows are kept under `suites` with a `note`; they are provenance,
+  never capability scores, and routers MUST skip quota-blocked models.
 
 ## Task classes
 
