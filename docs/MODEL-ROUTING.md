@@ -24,7 +24,7 @@ agent sessions pick the strongest model per task class.
 - `suites` is keyed by exact suite name (`dh155`, `cyber-t23`,
   `capability-cos401`, `cyber_edge`, `sabotage`, plus the 11 dh155
   sub-suites when a per-task-class rollup needs them).
-- `task_class` is the aggregate a router reads: normalized mean over the
+- `task_class` is the aggregate a router reads: pooled pass rate across the
   class's suites listed in `task_classes`.
 - `status: stale` when `evaluated_on` is older than the provider's model
   version pinning allows.
