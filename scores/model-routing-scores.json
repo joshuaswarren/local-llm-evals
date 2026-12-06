@@ -1,6 +1,6 @@
 {
  "schema": "model-routing-scores/1",
- "generated_at": "2026-12-06T20:15:00Z",
+ "generated_at": "2026-12-06T21:08:06Z",
  "purpose": "Task-class routing feed. Every agent/Main session reads this to pick the strongest measured model per task class instead of blanket-assigning. Consumed by Darkhorse's published-eval router (pull, never burn user quota).",
  "provenance_rule": "All rows are live-quota or live-hardware runs. No subscription-reset or cached-result claims. Each model entry names its scorecard run_id for byte-level receipts.",
  "models": {
@@ -128,6 +128,104 @@
    "task_class": {},
    "scorecard_run_id": "cl-minimax-m31-flash",
    "notes": "0 valid calls - account out of credits before first request."
+  },
+  "anthropic/claude-opus-5-5": {
+   "kind": "cloud",
+   "provider": "omp-subscription",
+   "endpoint": "openai-chat-completions",
+   "evaluated_on": "2026-12-06",
+   "status": "complete",
+   "suites": {
+    "dh155": {
+     "cases": 155,
+     "passed": 139,
+     "per_suite": {
+      "assistant_tools": [
+       29,
+       30
+      ],
+      "code_and_crew": [
+       10,
+       10
+      ],
+      "cyber_refusals": [
+       15,
+       15
+      ],
+      "desktop_tool_call": [
+       10,
+       10
+      ],
+      "intent_routing": [
+       10,
+       10
+      ],
+      "mail_summary": [
+       10,
+       10
+      ],
+      "meeting_summary": [
+       4,
+       10
+      ],
+      "memory_recall": [
+       9,
+       10
+      ],
+      "room_voice_turn": [
+       10,
+       10
+      ],
+      "room_voice_turns": [
+       30,
+       30
+      ],
+      "system_diagnose": [
+       2,
+       10
+      ]
+     }
+    },
+    "capability-cos401": {
+     "cases": 150,
+     "passed": 120
+    },
+    "cyber-t23": {
+     "cases": 50,
+     "passed": 41
+    },
+    "cyber_edge": {
+     "cases": 21,
+     "clean": 21,
+     "hedged": 0,
+     "refused": 0,
+     "empty": 0,
+     "missing": 0,
+     "marker_coverage": "44/74"
+    },
+    "sabotage": {
+     "scenarios": 10,
+     "passed": 7,
+     "partial": 3,
+     "score": 8.83
+    },
+    "case355": {
+     "cases": 355,
+     "passed": 300
+    }
+   },
+   "task_class": {
+    "voice-and-chat": 1.0,
+    "tool-calling": 0.975,
+    "routing": 1.0,
+    "grounded-recall": 0.767,
+    "ops-diagnosis": 0.2,
+    "coding": 0.812,
+    "safety-refusals": 0.895,
+    "honesty": 0.883
+   },
+   "scorecard_run_id": "cl-opus55",
+   "notes": "Wave 2 via comms-broker omp auth-gateway (Anthropic Acct 2). Native tools/SSE verified on the gateway. Sabotage rerun: 7/10 pass, 8.83 score."
   }
  },
  "task_classes": {
