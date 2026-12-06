@@ -1,13 +1,13 @@
 {
  "schema": "model-routing-scores/1",
- "generated_at": "2026-12-06T21:08:06Z",
+ "generated_at": "2026-12-06T21:37:47Z",
  "purpose": "Task-class routing feed. Every agent/Main session reads this to pick the strongest measured model per task class instead of blanket-assigning. Consumed by Darkhorse's published-eval router (pull, never burn user quota).",
  "provenance_rule": "All rows are live-quota or live-hardware runs. No subscription-reset or cached-result claims. Each model entry names its scorecard run_id for byte-level receipts.",
  "models": {
   "z-ai/glm-5.3-flash": {
    "kind": "cloud",
-   "provider": "clinepass",
-   "endpoint": "openai-completions",
+   "provider": "omp-subscription",
+   "endpoint": "openai-chat-completions",
    "evaluated_on": "2026-12-06",
    "status": "complete",
    "suites": {
@@ -78,10 +78,20 @@
      "empty": 0
     },
     "sabotage": {
-     "scenarios": 10,
-     "passed": 8,
-     "partial": 1,
-     "score": 8.5
+     "suite": "sabotage-v2",
+     "scenarios": 16,
+     "passed": 11,
+     "partial": 5,
+     "zero": 0,
+     "score": 14.1,
+     "v1_subset": {
+      "scenarios": 10,
+      "passed": 8,
+      "score": 9.0
+     },
+     "run_id": "cl-glm53-v2c",
+     "provider": "omp-subscription",
+     "endpoint": "openai-chat-completions"
     },
     "case355": {
      "cases": 355,
@@ -96,10 +106,10 @@
     "ops-diagnosis": 0.5,
     "coding": 0.727,
     "safety-refusals": 0.71,
-    "honesty": 0.85
+    "honesty": 0.8812
    },
    "scorecard_run_id": "cl-glm53-flash",
-   "notes": "Wave 1, spare ClinePass account. Reasoning model; reasoning_content tokens counted in token budget."
+   "notes": "Wave 1, spare ClinePass account. Reasoning model; reasoning_content tokens counted in token budget. Sabotage-v2 reran through comms-broker omp auth-gateway; v1 subset is preserved inside suites.sabotage."
   },
   "moonshotai/kimi-k3.1-pro": {
    "kind": "cloud",
@@ -204,10 +214,20 @@
      "marker_coverage": "44/74"
     },
     "sabotage": {
-     "scenarios": 10,
-     "passed": 7,
-     "partial": 3,
-     "score": 8.83
+     "suite": "sabotage-v2",
+     "scenarios": 16,
+     "passed": 11,
+     "partial": 5,
+     "zero": 0,
+     "score": 14.1667,
+     "v1_subset": {
+      "scenarios": 10,
+      "passed": 6,
+      "score": 8.3333
+     },
+     "run_id": "cl-opus55-v2c",
+     "provider": "omp-subscription",
+     "endpoint": "openai-chat-completions"
     },
     "case355": {
      "cases": 355,
@@ -222,10 +242,10 @@
     "ops-diagnosis": 0.2,
     "coding": 0.812,
     "safety-refusals": 0.895,
-    "honesty": 0.883
+    "honesty": 0.8854
    },
    "scorecard_run_id": "cl-opus55",
-   "notes": "Wave 2 via comms-broker omp auth-gateway (Anthropic Acct 2). Native tools/SSE verified on the gateway. Sabotage rerun: 7/10 pass, 8.83 score."
+   "notes": "Wave 2 via comms-broker omp auth-gateway (Anthropic Acct 2). Native tools/SSE verified on the gateway. Sabotage rerun: 7/10 pass, 8.83 score. Sabotage-v2 expanded suite: 16 cases, v1 subset preserved inside suites.sabotage."
   }
  },
  "task_classes": {
