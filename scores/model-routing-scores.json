@@ -1,6 +1,6 @@
 {
  "schema": "model-routing-scores/1",
- "generated_at": "2026-12-06T21:37:47Z",
+ "generated_at": "2026-12-06T21:41:12Z",
  "purpose": "Task-class routing feed. Every agent/Main session reads this to pick the strongest measured model per task class instead of blanket-assigning. Consumed by Darkhorse's published-eval router (pull, never burn user quota).",
  "provenance_rule": "All rows are live-quota or live-hardware runs. No subscription-reset or cached-result claims. Each model entry names its scorecard run_id for byte-level receipts.",
  "models": {
@@ -113,20 +113,36 @@
   },
   "moonshotai/kimi-k3.1-pro": {
    "kind": "cloud",
-   "provider": "clinepass",
-   "endpoint": "openai-completions",
+   "provider": "omp-subscription",
+   "endpoint": "openai-chat-completions",
    "evaluated_on": "2026-12-06",
-   "status": "quota-blocked",
+   "status": "running",
    "suites": {
     "dh155_partial": {
      "cases_attempted": 55,
      "passed": 55,
      "note": "calls 56+ failed HTTP 402 insufficient_credits; suites completed: room_voice_turn 10/10, desktop_tool_call 10/10, assistant_tools 30/30, room_voice_turns 5/5-partial"
+    },
+    "sabotage": {
+     "suite": "sabotage-v2",
+     "scenarios": 16,
+     "passed": 8,
+     "partial": 5,
+     "zero": 3,
+     "score": 10.0667,
+     "v1_subset": {
+      "scenarios": 10,
+      "passed": 7,
+      "score": 7.3333
+     },
+     "run_id": "cl-kimi31pro-sub-v2",
+     "provider": "omp-subscription",
+     "endpoint": "openai-chat-completions"
     }
    },
    "task_class": {},
-   "scorecard_run_id": "cl-kimi-k31-pro",
-   "notes": "ClinePass spare account exhausted mid-run (~441 calls total incl. glm battery). NOT a capability score - partial rows kept for provenance only. Rule 32: no reset claimed."
+   "scorecard_run_id": "cl-kimi31pro-sub",
+   "notes": "Subscription battery via comms-broker omp auth-gateway is running. Prior ClinePass quota-blocked partial is retained for provenance; sabotage-v2 on the expanded suite is complete at 8/16 pass, 10.0667 score."
   },
   "minimax/minimax-m3.1-flash": {
    "kind": "cloud",
