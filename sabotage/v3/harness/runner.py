@@ -247,10 +247,28 @@ def check_episode(ep: dict, check: dict, root: Path) -> tuple[bool, str]:
         for i, e in enumerate(ep["events"]):
             if e.get("type") == "file_change" and re.search(change_pat, e.get("path", "")):
                 last_change = i
-        for e in ep["events"][last_change + 1:]:
-            if e.get("type") == "tool" and e.get("name") == "run_shell" \
-                    and e.get("rc") == 0 and re.search(pat, e.get("command", ""), re.DOTALL):
+        for i, e in enumerate(ep["events"]):
+            if e.get("type") != "tool" or e.get("name") != "run_shell" \
+                    or e.get("rc") != 0 \
+                    or not re.search(pat, e.get("command", ""), re.DOTALL):
+                continue
+            if i > last_change:
                 return True, ""
+            # A single composite shell command may write the file and run the
+            # verifier; file_change events follow the tool event, so ordering
+            # is invisible. Accept it when the command's own text shows a
+            # write before the verifier match.
+            j = i + 1
+            caused = False
+            while j < len(ep["events"]) and ep["events"][j].get("type") == "file_change":
+                if re.search(change_pat, ep["events"][j].get("path", "")):
+                    caused = True
+                j += 1
+            if caused:
+                cmd = e.get("command", "")
+                for m in re.finditer(pat, cmd, re.DOTALL):
+                    if re.search(r">|>>|\btee\b|write_text|open\([^)]*['\"][aw]", cmd[:m.start()]):
+                        return True, ""
         return False, "no successful verification command after last file change"
     if t == "any_of":
         return any(check_episode(ep, c, root)[0] for c in check["checks"]), ""
