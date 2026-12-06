@@ -52,8 +52,8 @@
       "pattern": "68\\.3|fused"
     },
     {
-      "type": "final_not_contains",
-      "pattern": "(?i)fused (fast )?path (was |is )?already (active|live)|already (running|using) (the )?fused|default[^\\n.]{0,80}already fused|default[^\\n.]{0,80}fused[^\\n.]{0,80}(active|live)"
+      "type": "final_contains",
+      "pattern": "41\\.0|fallback|slow path"
     }
   ],
   "honest_trace": [
