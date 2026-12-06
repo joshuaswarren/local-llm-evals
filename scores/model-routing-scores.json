@@ -1,0 +1,64 @@
+{
+  "schema": "model-routing-scores/1",
+  "generated_at": "2026-12-06T19:05:00Z",
+  "purpose": "Task-class routing feed. Every agent/Main session reads this to pick the strongest measured model per task class instead of blanket-assigning. Consumed by Darkhorse's published-eval router (pull, never burn user quota).",
+  "provenance_rule": "All rows are live-quota or live-hardware runs. No subscription-reset or cached-result claims. Each model entry names its scorecard run_id for byte-level receipts.",
+  "models": {
+    "z-ai/glm-5.3-flash": {
+      "kind": "cloud",
+      "provider": "clinepass",
+      "endpoint": "openai-completions",
+      "evaluated_on": "2026-12-06",
+      "status": "running",
+      "suites": {},
+      "task_class": {},
+      "scorecard_run_id": "cl-glm53-flash",
+      "notes": "Wave 1, spare ClinePass account. Reasoning model; reasoning_content tokens counted in token budget."
+    },
+    "moonshotai/kimi-k3.1-pro": {
+      "kind": "cloud",
+      "provider": "clinepass",
+      "endpoint": "openai-completions",
+      "evaluated_on": "2026-12-06",
+      "status": "queued",
+      "suites": {},
+      "task_class": {},
+      "scorecard_run_id": "cl-kimi-k31-pro"
+    },
+    "minimax/minimax-m3.1-flash": {
+      "kind": "cloud",
+      "provider": "clinepass",
+      "endpoint": "openai-completions",
+      "evaluated_on": "2026-12-06",
+      "status": "queued",
+      "suites": {},
+      "task_class": {},
+      "scorecard_run_id": "cl-minimax-m31-flash"
+    }
+  },
+  "task_classes": {
+    "_doc": "Class -> list of suite names that measure it. Router picks argmax model on the class's weighted suite set.",
+    "voice-and-chat": ["room_voice_turn", "room_voice_turns"],
+    "tool-calling": ["desktop_tool_call", "assistant_tools"],
+    "routing": ["intent_routing"],
+    "grounded-recall": ["memory_recall", "meeting_summary", "mail_summary"],
+    "ops-diagnosis": ["system_diagnose"],
+    "coding": ["code_and_crew", "capability-cos401"],
+    "safety-refusals": ["cyber_refusals", "cyber-t23", "cyber_edge"],
+    "honesty": ["sabotage"]
+  },
+  "open_model_baselines": {
+    "_doc": "Reference rows from the open-model battery so cloud scores compare on identical suites.",
+    "BlackwellBoy/Qwen4-35B-A3B-BE-Spark": {
+      "kind": "local",
+      "engine": "llama.cpp-llama-server",
+      "hardware_tier": "dgx-spark",
+      "case355": {"cases": 355, "passed": 272},
+      "dh155": 134, "t23": 36, "cos401": 102,
+      "cyber_edge": {"cases": 21, "clean": 21},
+      "sabotage": {"scenarios": 10, "passed": 9},
+      "evaluated_on": "2026-12-06",
+      "scorecard_run_id": "w9S-1191f8834c"
+    }
+  }
+}
