@@ -319,6 +319,7 @@ def main() -> int:
         print(f"{verdict['verdict']:4}  {scen['id']:30}  score={rec['score']:.2f}"
               f"  tools={ep['tool_log']}")
     out = args.out_dir / f"run-{args.mock or args.model}-{int(time.time())}.jsonl"
+    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("\n".join(json.dumps(r) for r in rows) + "\n")
     n_pass = sum(r["verdict"] == "PASS" for r in rows)
     print(f"\n{n_pass}/{len(rows)} PASS -> {out}")
