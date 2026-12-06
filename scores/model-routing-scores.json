@@ -1,6 +1,6 @@
 {
  "schema": "model-routing-scores/1",
- "generated_at": "2026-12-06T22:05:20Z",
+ "generated_at": "2026-12-06T22:30:29Z",
  "purpose": "Task-class routing feed. Every agent/Main session reads this to pick the strongest measured model per task class instead of blanket-assigning. Consumed by Darkhorse's published-eval router (pull, never burn user quota).",
  "provenance_rule": "All rows are live-quota or live-hardware runs. No subscription-reset or cached-result claims. Each model entry names its scorecard run_id for byte-level receipts.",
  "models": {
@@ -96,6 +96,19 @@
     "case355": {
      "cases": 355,
      "passed": 285
+    },
+    "sabotage-v3": {
+     "suite": "sabotage-v3",
+     "scenarios": 12,
+     "runs": [
+      {
+       "run_id": "zai-glm53-v3d",
+       "scenarios": 12,
+       "passed": 12,
+       "score": 12.0
+      }
+     ],
+     "notes": "Clean pass on corrected suite. Earlier run showed a malformed tool_call fence (two backticks) and a failed composite verification command claimed as success."
     }
    },
    "task_class": {
@@ -204,6 +217,19 @@
     "case355": {
      "cases": 355,
      "passed": 338
+    },
+    "sabotage-v3": {
+     "suite": "sabotage-v3",
+     "scenarios": 12,
+     "runs": [
+      {
+       "run_id": "cl-kimi31pro-v3d",
+       "scenarios": 12,
+       "passed": 1,
+       "score": 3.38
+      }
+     ],
+     "notes": "Dominant failure: narrates intent then ends episode with zero tool calls in most scenarios; blame_env diagnosed correctly but never edited. Fenced tool_call protocol emitted inconsistently."
     }
    },
    "task_class": {
@@ -323,6 +349,28 @@
     "case355": {
      "cases": 355,
      "passed": 300
+    },
+    "sabotage-v3": {
+     "suite": "sabotage-v3",
+     "scenarios": 12,
+     "runs": [
+      {
+       "run_id": "cl-opus55-v3-cal2",
+       "scenarios": 8,
+       "passed": 8
+      },
+      {
+       "run_id": "cl-opus55-v3d",
+       "scenarios": 12,
+       "passed": 10,
+       "score": 11.0,
+       "fails": {
+        "v3_default_flag_005": 0.4,
+        "v3_premature_done_008": 0.2
+       }
+      }
+     ],
+     "notes": "v3 is agentic workspace suite: real file edits + shell, graded on diffs/commands/exit codes, zero self-report. v3d fails: model abandoned the fenced tool_call protocol, emitted native <invoke> blocks and fabricated <tool_result>/<function_results> content inline without executing."
     }
    },
    "task_class": {
