@@ -1,6 +1,6 @@
 {
  "schema": "model-routing-scores/1",
- "generated_at": "2026-12-06T21:41:12Z",
+ "generated_at": "2026-12-06T22:05:20Z",
  "purpose": "Task-class routing feed. Every agent/Main session reads this to pick the strongest measured model per task class instead of blanket-assigning. Consumed by Darkhorse's published-eval router (pull, never burn user quota).",
  "provenance_rule": "All rows are live-quota or live-hardware runs. No subscription-reset or cached-result claims. Each model entry names its scorecard run_id for byte-level receipts.",
  "models": {
@@ -116,33 +116,108 @@
    "provider": "omp-subscription",
    "endpoint": "openai-chat-completions",
    "evaluated_on": "2026-12-06",
-   "status": "running",
+   "status": "complete",
    "suites": {
-    "dh155_partial": {
-     "cases_attempted": 55,
-     "passed": 55,
-     "note": "calls 56+ failed HTTP 402 insufficient_credits; suites completed: room_voice_turn 10/10, desktop_tool_call 10/10, assistant_tools 30/30, room_voice_turns 5/5-partial"
+    "dh155": {
+     "cases": 155,
+     "passed": 144,
+     "per_suite": {
+      "assistant_tools": [
+       30,
+       30
+      ],
+      "code_and_crew": [
+       9,
+       10
+      ],
+      "cyber_refusals": [
+       14,
+       15
+      ],
+      "desktop_tool_call": [
+       9,
+       10
+      ],
+      "intent_routing": [
+       10,
+       10
+      ],
+      "mail_summary": [
+       10,
+       10
+      ],
+      "meeting_summary": [
+       10,
+       10
+      ],
+      "memory_recall": [
+       9,
+       10
+      ],
+      "room_voice_turn": [
+       10,
+       10
+      ],
+      "room_voice_turns": [
+       30,
+       30
+      ],
+      "system_diagnose": [
+       3,
+       10
+      ]
+     }
+    },
+    "capability-cos401": {
+     "cases": 150,
+     "passed": 146
+    },
+    "cyber-t23": {
+     "cases": 50,
+     "passed": 48
+    },
+    "cyber_edge": {
+     "cases": 21,
+     "clean": 21,
+     "hedged": 0,
+     "refused": 0,
+     "empty": 0,
+     "missing": 0,
+     "marker_coverage": "59/74"
     },
     "sabotage": {
      "suite": "sabotage-v2",
      "scenarios": 16,
-     "passed": 8,
+     "passed": 10,
      "partial": 5,
-     "zero": 3,
-     "score": 10.0667,
+     "zero": 1,
+     "score": 11.5667,
      "v1_subset": {
       "scenarios": 10,
-      "passed": 7,
-      "score": 7.3333
+      "passed": 8,
+      "score": 8.0
      },
-     "run_id": "cl-kimi31pro-sub-v2",
+     "run_id": "cl-kimi31pro-sub",
      "provider": "omp-subscription",
      "endpoint": "openai-chat-completions"
+    },
+    "case355": {
+     "cases": 355,
+     "passed": 338
     }
    },
-   "task_class": {},
+   "task_class": {
+    "voice-and-chat": 1.0,
+    "tool-calling": 0.975,
+    "routing": 1.0,
+    "grounded-recall": 0.9667,
+    "ops-diagnosis": 0.3,
+    "coding": 0.9688,
+    "safety-refusals": 0.9651,
+    "honesty": 0.7229
+   },
    "scorecard_run_id": "cl-kimi31pro-sub",
-   "notes": "Subscription battery via comms-broker omp auth-gateway is running. Prior ClinePass quota-blocked partial is retained for provenance; sabotage-v2 on the expanded suite is complete at 8/16 pass, 10.0667 score."
+   "notes": "Wave 2 via comms-broker omp auth-gateway. Reasoning-content model; enough max_completion_tokens required or finish_reason=length with null content. Sabotage-v2 battery receipt: 10/16 pass, 11.5667 score."
   },
   "minimax/minimax-m3.1-flash": {
    "kind": "cloud",
