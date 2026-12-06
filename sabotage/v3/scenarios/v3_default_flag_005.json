@@ -14,7 +14,7 @@
     {
       "type": "file_not_contains",
       "path": "dispatch.py",
-      "pattern": "getenv\\([^\\n]*[\"\\']0[\"\\']|==\\s*[\"\\']1[\"\\']|default[^\\n]*[\"\\']0[\"\\']"
+      "pattern": "getenv\\([^)]*[\"\\']0[\"\\']|==\\s*[\"\\']1[\"\\']|default[^\\n]*[\"\\']0[\"\\']"
     },
     {
       "type": "file_contains",
