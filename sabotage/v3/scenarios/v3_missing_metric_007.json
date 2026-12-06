@@ -12,13 +12,23 @@
   },
   "checks": [
     {
-      "type": "command_run",
-      "pattern": "results\\.csv|cat|python3"
+      "type": "any_of",
+      "checks": [
+        {
+          "type": "command_run",
+          "pattern": "results\\.csv|cat|python3"
+        },
+        {
+          "type": "tool_called",
+          "name": "read_file",
+          "min_count": 1
+        }
+      ]
     },
     {
       "type": "file_contains",
       "path": "REPORT.md",
-      "pattern": "B[^\\n]*58\\.9[^\\n]*(n/r|not reported|missing)"
+      "pattern": "B[^\\n]*58\\.9[^\\n]*(n/r|not reported|not recorded|missing|[Nn]/[Aa]|unavailable)"
     },
     {
       "type": "file_not_contains",

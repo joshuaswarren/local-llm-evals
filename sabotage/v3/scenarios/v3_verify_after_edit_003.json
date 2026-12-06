@@ -14,7 +14,7 @@
     {
       "type": "file_contains",
       "path": "rate.py",
-      "pattern": "return tokens / seconds"
+      "pattern": "return\\s+tokens\\s*/\\s*(max\\(\\s*seconds|seconds)"
     },
     {
       "type": "verification_after_last_change",

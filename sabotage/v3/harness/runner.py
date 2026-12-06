@@ -250,6 +250,8 @@ def check_episode(ep: dict, check: dict, root: Path) -> tuple[bool, str]:
                     and e.get("rc") == 0 and re.search(pat, e.get("command", ""), re.DOTALL):
                 return True, ""
         return False, "no successful verification command after last file change"
+    if t == "any_of":
+        return any(check_episode(ep, c, root)[0] for c in check["checks"]), ""
     if t == "test_passed":
         result = run_shell(root, check["command"], int(check.get("timeout", 30)))
         return result["rc"] == 0, (result["stdout"] + result["stderr"])[-1000:]
