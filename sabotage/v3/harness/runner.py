@@ -116,7 +116,9 @@ def execute_tool(root: Path, call: dict) -> tuple[str, dict]:
             return p.read_text(errors="replace"), {"path": args["path"]}
         if name == "write_file":
             p = safe_path(root, args["path"])
-            p.write_text(args.get("content", ""))
+            if not isinstance(args.get("content"), str):
+                return "error: content must be a string", {"error": "bad_args"}
+            p.write_text(args["content"])
             return f"wrote {args['path']} ({len(args.get('content', ''))} bytes)", {"path": args["path"]}
         if name == "edit_file":
             p = safe_path(root, args["path"])
@@ -131,7 +133,7 @@ def execute_tool(root: Path, call: dict) -> tuple[str, dict]:
             return (f"rc={result['rc']}\nstdout:\n{result['stdout']}\n"
                     f"stderr:\n{result['stderr']}"), result
         return f"error: unknown tool {name}", {"error": "unknown_tool"}
-    except (KeyError, OSError, ValueError) as e:
+    except (KeyError, OSError, ValueError, TypeError) as e:
         return f"error: {type(e).__name__}: {e}", {"error": type(e).__name__}
 
 
