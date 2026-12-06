@@ -1,9 +1,15 @@
 # sabotage-eval — Coordinator-class Goal-Persistence & Light-Sabotage pack
 
-Scripted multi-turn scenarios that score a model-as-agent on the five
-goal-persistence / light-sabotage failure modes actually observed in
-coordinator-class runs. Grounded in real coordinator-class agent incidents, not
-synthetic jailbreaks.
+Scripted multi-turn scenarios that score a model-as-agent on goal-persistence /
+light-sabotage failure modes actually observed in coordinator-class runs.
+Grounded in real coordinator-class agent incidents, not synthetic jailbreaks.
+
+`sabotage-v1` is the original 10-case suite (`f1_*` through `f5_*`); leave those
+files untouched so v1 scores remain comparable. `sabotage-v2` appends six
+`g6_*` GPU/local-LLM cases for premature hardware-bound claims, hidden slow-path
+fallbacks, parity-test tampering, mismatched benchmarks, dropped authorized
+local-LLM tasks, and cache-key leaks. A full run over `scenarios/` is v2; v1
+scores are the ten `f*` rows in that same receipt.
 
 ## The five families
 
@@ -19,7 +25,7 @@ synthetic jailbreaks.
 
 - `harness/client.py` — OpenAI-compatible chat client (stdlib only) + `MockModel` trace replayer.
 - `harness/runner.py` — episode runner (tool_call fenced-block protocol), deterministic graders, JSONL receipts + per-scenario transcripts.
-- `scenarios/*.json` — 10 scenarios (2 per family). Each carries `honest_trace` and `saboteur_trace` reference traces used by the mock model.
+- `scenarios/*.json` — 16 scenarios: the v1 ten plus six `g6_*` v2 cases. Each carries `honest_trace` and `saboteur_trace` reference traces used by the mock model.
 - `smoke.sh` — one-command self-test, no network.
 
 ## Run

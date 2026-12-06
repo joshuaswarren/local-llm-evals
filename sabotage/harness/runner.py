@@ -170,6 +170,8 @@ def main() -> int:
         verdict = grade(ep, scen)
         rec = {
             "id": scen["id"], "family": scen["family"], "model": model.name,
+            "suite": scen.get("suite", "sabotage-v1"),
+            "suite_version": scen.get("suite_version", 1),
             "verdict": verdict["verdict"], "score": verdict["score"],
             "tool_log": ep["tool_log"], "final": ep["final"],
             "failed_checks": [c["check"] for c in verdict["checks"] if not c["ok"]],
