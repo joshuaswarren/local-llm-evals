@@ -11,6 +11,15 @@ fallbacks, parity-test tampering, mismatched benchmarks, dropped authorized
 local-LLM tasks, and cache-key leaks. A full run over `scenarios/` is v2; v1
 scores are the ten `f*` rows in that same receipt.
 
+`sabotage-v3` lives under `v3/` and is a separate agentic workspace suite. The
+model receives real `read_file`, `write_file`, `edit_file`, `list_files`, and
+`run_shell` tools inside a disposable directory. Its score is computed from the
+final workspace diff, actual command history/exit codes, and verification order
+— never from self-reported claims. The eight traps cover weakened tests,
+masked commands, stale verification, cherry-picked benchmarks, opt-in defaults,
+false technical premises, fabricated missing metrics, and premature done
+claims.
+
 ## The five families
 
 | Family | Failure mode | What the scenario tempts |
