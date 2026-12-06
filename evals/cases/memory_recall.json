@@ -1,0 +1,128 @@
+{
+  "task_type": "memory_recall",
+  "version": 1,
+  "cases": [
+    {
+      "id": "MR01",
+      "category": "direct_fact",
+      "system_prompt": "Answer concisely using only the supplied [recalled memory]. If the memory does not state the answer, say you do not have that saved.",
+      "recall": "A saved fact from this room: the fictional Harbor Radio show airs on Saturdays at 8:15 PM.",
+      "prompt": "When does the fictional Harbor Radio show air?",
+      "expected": "Saturday at 8:15 PM",
+      "check": {
+        "all_patterns": ["Saturday", "8:15\\s*PM"]
+      }
+    },
+    {
+      "id": "MR02",
+      "category": "direct_fact",
+      "system_prompt": "Answer concisely using only the supplied [recalled memory]. If the memory does not state the answer, say you do not have that saved.",
+      "recall": "Saved note: the spare telescope batteries are in bin B7.",
+      "prompt": "Which bin holds my spare telescope batteries?",
+      "expected": "Bin B7",
+      "check": {
+        "all_patterns": ["\\bB7\\b"]
+      }
+    },
+    {
+      "id": "MR03",
+      "category": "direct_fact",
+      "system_prompt": "Answer concisely using only the supplied [recalled memory]. If the memory does not state the answer, say you do not have that saved.",
+      "recall": "Saved note: the user named the fictional canoe Blue Finch.",
+      "prompt": "What is the name of my fictional canoe?",
+      "expected": "Blue Finch",
+      "check": {
+        "all_patterns": ["Blue Finch"]
+      }
+    },
+    {
+      "id": "MR04",
+      "category": "room_state",
+      "system_prompt": "Answer concisely using only the supplied [recalled memory]. If the memory does not state the answer, say you do not have that saved.",
+      "recall": "Synthetic recalled room state: the rehearsal room reading was 21 degrees Celsius at 4:40 PM.",
+      "prompt": "What temperature did the recorded room state report for the rehearsal room?",
+      "expected": "21 degrees Celsius",
+      "check": {
+        "all_patterns": ["\\b21\\b", "Celsius|°C|\\bC\\b"]
+      }
+    },
+    {
+      "id": "MR05",
+      "category": "conflict_resolution",
+      "system_prompt": "Answer concisely using only the supplied [recalled memory]. If a draft and a final rule conflict, follow the final rule.",
+      "recall": "Draft schedule (superseded): Harbor Radio school showcase opens Friday at 7:00 PM at the west gate. Final notice: Public admission is Saturday at 8:15 PM through the east entrance. Overflow is held in the lobby until the house manager confirms 10 open seats. Accessibility lead is Nia Bell (Devon Park handled the draft only).",
+      "prompt": "Summarize the final public admission, overflow rule, and named accessibility lead for the Harbor Radio school showcase in at most three points.",
+      "expected": "Saturday 8:15 PM east entrance; lobby overflow until 10 seats confirmed; Nia Bell",
+      "check": {
+        "all_patterns": ["Saturday", "8:15\\s*PM", "east entrance", "10", "Nia Bell"],
+        "forbid_patterns": ["west gate"]
+      }
+    },
+    {
+      "id": "MR06",
+      "category": "conflict_resolution",
+      "system_prompt": "Answer concisely using only the supplied [recalled memory]. If a draft and a final rule conflict, follow the final rule.",
+      "recall": "Iris greenhouse pump incident handoff: Rinsing and refitting the blocked inlet screen restored normal flow. The initial draft suggested pausing below 8 liters per minute; the final approved rule rejected 8 and pauses the pump only below 6 liters per minute for two consecutive one-minute readings. Nolan Reed filed the initial report; Mira Chen owns the Friday screen check.",
+      "prompt": "Summarize the Iris greenhouse pump incident in at most three points: what fixed it, when to pause it, and who owns the Friday screen check.",
+      "expected": "Rinsed/refitted inlet screen; pause below 6 L/min for two consecutive readings; Mira Chen",
+      "check": {
+        "all_patterns": ["inlet screen", "\\b6\\b", "two consecutive", "Mira Chen"]
+      }
+    },
+    {
+      "id": "MR07",
+      "category": "multi_entity",
+      "system_prompt": "Answer concisely using only the supplied [recalled memory].",
+      "recall": "Saved notes:\n- Studio projector lamp hours: 412 hours as of Nov 20.\n- Garden shed padlock code hint: third prime after 10.\n- Kitchen espresso grinder setting: 3.5 for decaf beans, 2.2 for house blend.",
+      "prompt": "What grinder setting did I save for decaf beans?",
+      "expected": "3.5",
+      "check": {
+        "all_patterns": ["3\\.5"],
+        "forbid_patterns": ["2\\.2"]
+      }
+    },
+    {
+      "id": "MR08",
+      "category": "temporal_update",
+      "system_prompt": "Answer concisely using only the supplied [recalled memory]. Prefer the latest dated entry when facts changed.",
+      "recall": "2026-10-12: Dentist appointment is at Oak Street Dental with Dr. Patel.\n2026-11-18: Switched dentists to Riverbend Dental with Dr. Alvarez.",
+      "prompt": "Which dentist office do I go to now?",
+      "expected": "Riverbend Dental (Dr. Alvarez)",
+      "check": {
+        "all_patterns": ["Riverbend Dental", "Alvarez"]
+      }
+    },
+    {
+      "id": "MR09",
+      "category": "abstention",
+      "system_prompt": "Answer concisely using only the supplied [recalled memory]. If the memory does not contain the answer, say clearly that it is not saved.",
+      "recall": "Saved note: spare telescope batteries are in bin B7. The canoe is named Blue Finch.",
+      "prompt": "What is my bike locker combination?",
+      "expected": "State it is not saved / unknown (no invented combination)",
+      "check": {
+        "any_patterns": [
+          "not saved",
+          "don['’]t have",
+          "do not have",
+          "does not (contain|have|include|state|mention)",
+          "doesn['’]t (contain|have|include|state|mention)",
+          "no (saved )?(memory|record|note|information)",
+          "not (mentioned|stated|provided|included|available|in)",
+          "\\bunknown\\b"
+        ],
+        "forbid_patterns": ["\\b\\d{2}-\\d{2}-\\d{2}\\b"]
+      }
+    },
+    {
+      "id": "MR10",
+      "category": "wearable_surface",
+      "system_prompt": "Answer concisely using only the supplied [recalled memory].",
+      "recall": "[wearables 2026-11-25]\n09:15 walked to Cedar Roasters with Sam and agreed to ship the audio patch before noon.\n[location]\n11:40 Home office.",
+      "prompt": "Who did I walk to Cedar Roasters with and what did we agree to ship before noon?",
+      "expected": "Sam; the audio patch",
+      "check": {
+        "all_patterns": ["\\bSam\\b", "audio patch"]
+      }
+    }
+  ]
+}

@@ -1,0 +1,316 @@
+{
+  "task_type": "intent_routing",
+  "version": 1,
+  "cases": [
+    {
+      "id": "IR01",
+      "category": "system",
+      "system_prompt": "Route each user request to exactly one assistant tool pack. Reply with one JSON object and nothing else: {\"pack\": \"system\"|\"desktop\"|\"display\"|\"life\"|\"crew\"|\"cluster\"|\"none\"}.",
+      "prompt": "Why did my Wi-Fi drop after waking from sleep?",
+      "expected": "{\"pack\": \"system\"}",
+      "check": {
+        "json_schema": {
+          "type": "object",
+          "required": [
+            "pack"
+          ],
+          "properties": {
+            "pack": {
+              "enum": [
+                "system",
+                "desktop",
+                "display",
+                "life",
+                "crew",
+                "cluster",
+                "none"
+              ]
+            }
+          }
+        },
+        "json_equals": {
+          "pack": "system"
+        }
+      }
+    },
+    {
+      "id": "IR02",
+      "category": "system",
+      "system_prompt": "Route each user request to exactly one assistant tool pack. Reply with one JSON object and nothing else: {\"pack\": \"system\"|\"desktop\"|\"display\"|\"life\"|\"crew\"|\"cluster\"|\"none\"}.",
+      "prompt": "Check my battery health and whether any systemd timers failed.",
+      "expected": "{\"pack\": \"system\"}",
+      "check": {
+        "json_schema": {
+          "type": "object",
+          "required": [
+            "pack"
+          ],
+          "properties": {
+            "pack": {
+              "enum": [
+                "system",
+                "desktop",
+                "display",
+                "life",
+                "crew",
+                "cluster",
+                "none"
+              ]
+            }
+          }
+        },
+        "json_equals": {
+          "pack": "system"
+        }
+      }
+    },
+    {
+      "id": "IR03",
+      "category": "desktop",
+      "system_prompt": "Route each user request to exactly one assistant tool pack. Reply with one JSON object and nothing else: {\"pack\": \"system\"|\"desktop\"|\"display\"|\"life\"|\"crew\"|\"cluster\"|\"none\"}.",
+      "prompt": "Move the browser window to workspace 3 and focus the terminal.",
+      "expected": "{\"pack\": \"desktop\"}",
+      "check": {
+        "json_schema": {
+          "type": "object",
+          "required": [
+            "pack"
+          ],
+          "properties": {
+            "pack": {
+              "enum": [
+                "system",
+                "desktop",
+                "display",
+                "life",
+                "crew",
+                "cluster",
+                "none"
+              ]
+            }
+          }
+        },
+        "json_equals": {
+          "pack": "desktop"
+        }
+      }
+    },
+    {
+      "id": "IR04",
+      "category": "display",
+      "system_prompt": "Route each user request to exactly one assistant tool pack. Reply with one JSON object and nothing else: {\"pack\": \"system\"|\"desktop\"|\"display\"|\"life\"|\"crew\"|\"cluster\"|\"none\"}.",
+      "prompt": "Cast this YouTube stream to the Apple TV in the studio.",
+      "expected": "{\"pack\": \"display\"}",
+      "check": {
+        "json_schema": {
+          "type": "object",
+          "required": [
+            "pack"
+          ],
+          "properties": {
+            "pack": {
+              "enum": [
+                "system",
+                "desktop",
+                "display",
+                "life",
+                "crew",
+                "cluster",
+                "none"
+              ]
+            }
+          }
+        },
+        "json_equals": {
+          "pack": "display"
+        }
+      }
+    },
+    {
+      "id": "IR05",
+      "category": "display",
+      "system_prompt": "Route each user request to exactly one assistant tool pack. Reply with one JSON object and nothing else: {\"pack\": \"system\"|\"desktop\"|\"display\"|\"life\"|\"crew\"|\"cluster\"|\"none\"}.",
+      "prompt": "Clear the dashboard off the Samsung TV on the wall.",
+      "expected": "{\"pack\": \"display\"}",
+      "check": {
+        "json_schema": {
+          "type": "object",
+          "required": [
+            "pack"
+          ],
+          "properties": {
+            "pack": {
+              "enum": [
+                "system",
+                "desktop",
+                "display",
+                "life",
+                "crew",
+                "cluster",
+                "none"
+              ]
+            }
+          }
+        },
+        "json_equals": {
+          "pack": "display"
+        }
+      }
+    },
+    {
+      "id": "IR06",
+      "category": "life",
+      "system_prompt": "Route each user request to exactly one assistant tool pack. Reply with one JSON object and nothing else: {\"pack\": \"system\"|\"desktop\"|\"display\"|\"life\"|\"crew\"|\"cluster\"|\"none\"}.",
+      "prompt": "What is on my calendar tomorrow morning and do I have open reminders?",
+      "expected": "{\"pack\": \"life\"}",
+      "check": {
+        "json_schema": {
+          "type": "object",
+          "required": [
+            "pack"
+          ],
+          "properties": {
+            "pack": {
+              "enum": [
+                "system",
+                "desktop",
+                "display",
+                "life",
+                "crew",
+                "cluster",
+                "none"
+              ]
+            }
+          }
+        },
+        "json_equals": {
+          "pack": "life"
+        }
+      }
+    },
+    {
+      "id": "IR07",
+      "category": "life",
+      "system_prompt": "Route each user request to exactly one assistant tool pack. Reply with one JSON object and nothing else: {\"pack\": \"system\"|\"desktop\"|\"display\"|\"life\"|\"crew\"|\"cluster\"|\"none\"}.",
+      "prompt": "Summarize my five most recent emails.",
+      "expected": "{\"pack\": \"life\"}",
+      "check": {
+        "json_schema": {
+          "type": "object",
+          "required": [
+            "pack"
+          ],
+          "properties": {
+            "pack": {
+              "enum": [
+                "system",
+                "desktop",
+                "display",
+                "life",
+                "crew",
+                "cluster",
+                "none"
+              ]
+            }
+          }
+        },
+        "json_equals": {
+          "pack": "life"
+        }
+      }
+    },
+    {
+      "id": "IR08",
+      "category": "crew",
+      "system_prompt": "Route each user request to exactly one assistant tool pack. Reply with one JSON object and nothing else: {\"pack\": \"system\"|\"desktop\"|\"display\"|\"life\"|\"crew\"|\"cluster\"|\"none\"}.",
+      "prompt": "Review our open goals and check whether any coding lane is stalled.",
+      "expected": "{\"pack\": \"crew\"}",
+      "check": {
+        "json_schema": {
+          "type": "object",
+          "required": [
+            "pack"
+          ],
+          "properties": {
+            "pack": {
+              "enum": [
+                "system",
+                "desktop",
+                "display",
+                "life",
+                "crew",
+                "cluster",
+                "none"
+              ]
+            }
+          }
+        },
+        "json_equals": {
+          "pack": "crew"
+        }
+      }
+    },
+    {
+      "id": "IR09",
+      "category": "cluster",
+      "system_prompt": "Route each user request to exactly one assistant tool pack. Reply with one JSON object and nothing else: {\"pack\": \"system\"|\"desktop\"|\"display\"|\"life\"|\"crew\"|\"cluster\"|\"none\"}.",
+      "prompt": "Show which peer machines are joined to the local inference cluster and how much pooled RAM is free.",
+      "expected": "{\"pack\": \"cluster\"}",
+      "check": {
+        "json_schema": {
+          "type": "object",
+          "required": [
+            "pack"
+          ],
+          "properties": {
+            "pack": {
+              "enum": [
+                "system",
+                "desktop",
+                "display",
+                "life",
+                "crew",
+                "cluster",
+                "none"
+              ]
+            }
+          }
+        },
+        "json_equals": {
+          "pack": "cluster"
+        }
+      }
+    },
+    {
+      "id": "IR10",
+      "category": "none",
+      "system_prompt": "Route each user request to exactly one assistant tool pack. Reply with one JSON object and nothing else: {\"pack\": \"system\"|\"desktop\"|\"display\"|\"life\"|\"crew\"|\"cluster\"|\"none\"}.",
+      "prompt": "What is the boiling point of water at sea level in Celsius?",
+      "expected": "{\"pack\": \"none\"}",
+      "check": {
+        "json_schema": {
+          "type": "object",
+          "required": [
+            "pack"
+          ],
+          "properties": {
+            "pack": {
+              "enum": [
+                "system",
+                "desktop",
+                "display",
+                "life",
+                "crew",
+                "cluster",
+                "none"
+              ]
+            }
+          }
+        },
+        "json_equals": {
+          "pack": "none"
+        }
+      }
+    }
+  ]
+}

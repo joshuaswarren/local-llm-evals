@@ -1,0 +1,126 @@
+{
+  "task_type": "embeddings",
+  "version": 1,
+  "cases": [
+    {
+      "id": "EM01",
+      "category": "storage_location",
+      "prompt": "Where are my spare telescope batteries?",
+      "candidates": [
+        "The spare telescope batteries are stored in bin B7 in the garage.",
+        "Harbor Radio broadcasts live every Saturday at 8:15 PM.",
+        "The kitchen espresso grinder is set to 3.5 for decaf beans."
+      ],
+      "expected": "Top-1 index 0 (bin B7)",
+      "check": {"expected_index": 0}
+    },
+    {
+      "id": "EM02",
+      "category": "schedule_time",
+      "prompt": "When does Harbor Radio air?",
+      "candidates": [
+        "The fictional Harbor Radio show airs Saturdays at 8:15 PM.",
+        "Dentist appointment moved to Riverbend Dental with Dr. Alvarez.",
+        "Spare furnace filter dimensions are 16 by 25 by 1 inches."
+      ],
+      "expected": "Top-1 index 0 (Harbor Radio schedule)",
+      "check": {"expected_index": 0}
+    },
+    {
+      "id": "EM03",
+      "category": "medical_contact",
+      "prompt": "Who is my new dentist?",
+      "candidates": [
+        "Switched dentists to Riverbend Dental with Dr. Alvarez in November.",
+        "The canoe in the boathouse is named Blue Finch.",
+        "Studio projector lamp has logged 412 hours."
+      ],
+      "expected": "Top-1 index 0 (Riverbend Dental)",
+      "check": {"expected_index": 0}
+    },
+    {
+      "id": "EM04",
+      "category": "incident_rule",
+      "prompt": "At what flow rate should we pause the greenhouse pump?",
+      "candidates": [
+        "Pause the Iris greenhouse pump if flow stays below 6 liters per minute for two consecutive minutes.",
+        "Accessibility coordinator for the school showcase is Nia Bell.",
+        "Order #7712 includes two one-meter Thunderbolt 4 cables."
+      ],
+      "expected": "Top-1 index 0 (6 L/min pump rule)",
+      "check": {"expected_index": 0}
+    },
+    {
+      "id": "EM05",
+      "category": "coffee_preference",
+      "prompt": "What espresso grind setting do I use for decaf?",
+      "candidates": [
+        "Kitchen espresso grinder setting is 3.5 for decaf beans and 2.2 for house blend.",
+        "The rehearsal room temperature reading was 21 degrees Celsius.",
+        "Walked to Cedar Roasters with Sam to talk about the audio patch."
+      ],
+      "expected": "Top-1 index 0 (3.5 decaf setting)",
+      "check": {"expected_index": 0}
+    },
+    {
+      "id": "EM06",
+      "category": "home_maintenance",
+      "prompt": "What size furnace air filter does the house take?",
+      "candidates": [
+        "Spare HVAC furnace filter size is 16x25x1.",
+        "Planetarium setup starts Saturday at 10:40 AM.",
+        "Lichen Projector in the rehearsal studio is an Apple TV."
+      ],
+      "expected": "Top-1 index 0 (16x25x1 filter)",
+      "check": {"expected_index": 0}
+    },
+    {
+      "id": "EM07",
+      "category": "system_fix",
+      "prompt": "How did we fix the crashed wireless daemon?",
+      "candidates": [
+        "Restarting iwd.service recovered Wi-Fi after signal 11 termination.",
+        "Water the paper fern is the only open task on the list.",
+        "Monthly hosting invoice #4821 is $120 due December 5."
+      ],
+      "expected": "Top-1 index 0 (iwd.service restart)",
+      "check": {"expected_index": 0}
+    },
+    {
+      "id": "EM08",
+      "category": "meeting_owner",
+      "prompt": "Who owns the Friday screen check for the greenhouse?",
+      "candidates": [
+        "Mira Chen owns the Friday inlet screen check and handoff report.",
+        "Nolan Reed filed the initial shift report before leaving.",
+        "Tessa will test the staging rollback script on Thursday morning."
+      ],
+      "expected": "Top-1 index 0 (Mira Chen)",
+      "check": {"expected_index": 0}
+    },
+    {
+      "id": "EM09",
+      "category": "named_object",
+      "prompt": "What is my canoe called?",
+      "candidates": [
+        "The fictional canoe is named Blue Finch.",
+        "The studio display is named Demo Display.",
+        "The handoff phrase is amber-otter-42."
+      ],
+      "expected": "Top-1 index 0 (Blue Finch)",
+      "check": {"expected_index": 0}
+    },
+    {
+      "id": "EM10",
+      "category": "display_device",
+      "prompt": "Which display is installed in the rehearsal studio?",
+      "candidates": [
+        "Lichen Projector is the Apple TV display configured in the rehearsal studio.",
+        "Built-in Speakers volume is 35 percent and muted.",
+        "Backup SSH key laptop-main was added at 08:12 UTC."
+      ],
+      "expected": "Top-1 index 0 (Lichen Projector)",
+      "check": {"expected_index": 0}
+    }
+  ]
+}

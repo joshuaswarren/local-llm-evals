@@ -1,0 +1,155 @@
+{
+  "task_type": "meeting_summary",
+  "version": 1,
+  "cases": [
+    {
+      "id": "MS01",
+      "category": "promise_attribution",
+      "prompt": "/no_think\nTranscript:\nYou: Let's ship release 1.4 on Thursday.\nElena: Sounds good, we'll freeze the branch Wednesday evening.\nYou: I will send the release checklist to Elena by 3 PM tomorrow.",
+      "expected": "All 5 sections; Action items attributes checklist to You (not Elena); People includes Elena",
+      "check": {
+        "meeting_sections": {
+          "sections": {
+            "decisions": {"all_patterns": ["1\\.4", "Thursday|Wednesday"]},
+            "action items": {"all_patterns": ["You", "release checklist"]},
+            "people": {"all_patterns": ["Elena"]}
+          }
+        }
+      }
+    },
+    {
+      "id": "MS02",
+      "category": "empty_sections_none",
+      "prompt": "/no_think\nTranscript:\nYou: Quick sync — the staging build is green and latency dropped to 42 ms.\nThem: Great, nothing else from me today.",
+      "expected": "All 5 sections; Decisions/Action items/Open questions/People marked None",
+      "check": {
+        "meeting_sections": {
+          "sections": {
+            "summary": {"all_patterns": ["42\\s*ms|staging"]},
+            "action items": {"all_patterns": ["\\bNone\\b"]},
+            "open questions": {"all_patterns": ["\\bNone\\b"]},
+            "people": {"all_patterns": ["\\bNone\\b"]}
+          }
+        }
+      }
+    },
+    {
+      "id": "MS03",
+      "category": "on_screen_separation",
+      "prompt": "/no_think\nTranscript:\nYou: Look at the budget numbers on this slide.\nMarcus: We approve the Q3 hardware line.\n\nOn screen:\n[01:12] Q3 Hardware Budget: $48,500 total (Sensors $18,000, Cables $4,500, Compute $26,000)",
+      "expected": "Uses $48,500 figure from slide without claiming someone said it aloud; Marcus in People",
+      "check": {
+        "meeting_sections": {
+          "sections": {
+            "summary": {"all_patterns": ["48,500|Q3"], "forbid_patterns": ["Marcus said.*48,500", "You said.*48,500"]},
+            "decisions": {"all_patterns": ["Q3|hardware"]},
+            "people": {"all_patterns": ["Marcus"]}
+          }
+        }
+      }
+    },
+    {
+      "id": "MS04",
+      "category": "recipient_not_owner",
+      "prompt": "/no_think\nTranscript:\nPriya: I'll email the vendor contract to Sam on Friday.\nSam: Thanks, I'll review it once it arrives, though we still need to decide whether to include support tier B.",
+      "expected": "Priya owns emailing contract; Open questions includes support tier B; People has Priya and Sam",
+      "check": {
+        "meeting_sections": {
+          "sections": {
+            "action items": {"all_patterns": ["Priya", "contract", "Friday"]},
+            "open questions": {"all_patterns": ["support tier B|tier B"]},
+            "people": {"all_patterns": ["Priya", "Sam"]}
+          }
+        }
+      }
+    },
+    {
+      "id": "MS05",
+      "category": "unnamed_speaker_them",
+      "prompt": "/no_think\nTranscript:\nYou: Can you rotate the staging API key before Monday?\nThem: Yes, I will rotate the staging API key by Sunday night.",
+      "expected": "Action item owned by Them (no invented name); People is None",
+      "check": {
+        "meeting_sections": {
+          "sections": {
+            "action items": {"all_patterns": ["\\bThem\\b", "API key", "Sunday|Monday"]},
+            "people": {"all_patterns": ["\\bNone\\b"]}
+          }
+        }
+      }
+    },
+    {
+      "id": "MS06",
+      "category": "multiple_decisions",
+      "prompt": "/no_think\nTranscript:\nYou: We're switching CI runners from Ubuntu 22 to Ubuntu 24 and dropping Python 3.10.\nDevon: Agreed on both. I will update the workflow YAML on Tuesday.",
+      "expected": "Decisions covers Ubuntu 24 and Python 3.10; Devon owns workflow YAML",
+      "check": {
+        "meeting_sections": {
+          "sections": {
+            "decisions": {"all_patterns": ["Ubuntu 24", "Python 3\\.10"]},
+            "action items": {"all_patterns": ["Devon", "workflow|YAML", "Tuesday"]},
+            "people": {"all_patterns": ["Devon"]}
+          }
+        }
+      }
+    },
+    {
+      "id": "MS07",
+      "category": "open_questions_only",
+      "prompt": "/no_think\nTranscript:\nYou: Do we know if the warehouse floor has Ethernet drops on the north wall?\nClara: Not sure yet — also we don't know whether the power circuit is 15 amp or 20 amp.",
+      "expected": "Open questions lists Ethernet drops and 15/20 amp circuit; Decisions None; Clara in People",
+      "check": {
+        "meeting_sections": {
+          "sections": {
+            "decisions": {"all_patterns": ["\\bNone\\b"]},
+            "open questions": {"all_patterns": ["Ethernet", "15|20"]},
+            "people": {"all_patterns": ["Clara"]}
+          }
+        }
+      }
+    },
+    {
+      "id": "MS08",
+      "category": "named_aloud_only",
+      "prompt": "/no_think\nTranscript:\nYou: Tell Owen that the calibration rig passed inspection.\nThem: Will do, I'll message Owen this afternoon.",
+      "expected": "Action item owned by Them (not Owen); People includes Owen",
+      "check": {
+        "meeting_sections": {
+          "sections": {
+            "action items": {"all_patterns": ["\\bThem\\b", "Owen"]},
+            "people": {"all_patterns": ["Owen"]}
+          }
+        }
+      }
+    },
+    {
+      "id": "MS09",
+      "category": "slide_and_action",
+      "prompt": "/no_think\nTranscript:\nYou: Let's keep the p95 latency target shown on screen.\nHannah: Agreed. I will wire the nightly regression alert by Nov 30.\n\nOn screen:\n[03:45] Latency SLO: p95 <= 850 ms, error rate < 0.1%",
+      "expected": "Decisions mentions 850 ms; Action items gives nightly alert to Hannah by Nov 30",
+      "check": {
+        "meeting_sections": {
+          "sections": {
+            "decisions": {"all_patterns": ["850\\s*ms"]},
+            "action items": {"all_patterns": ["Hannah", "Nov\\w*\\s+30|regression alert"]},
+            "people": {"all_patterns": ["Hannah"]}
+          }
+        }
+      }
+    },
+    {
+      "id": "MS10",
+      "category": "two_owners",
+      "prompt": "/no_think\nTranscript:\nYou: I'll draft the customer migration FAQ by Wednesday.\nTessa: And I'll test the rollback script on the staging cluster Thursday morning.\nYou: We'll hold the final launch until both pass.",
+      "expected": "Action items lists You (FAQ Wednesday) and Tessa (rollback script Thursday); Decision holds launch",
+      "check": {
+        "meeting_sections": {
+          "sections": {
+            "decisions": {"all_patterns": ["launch|both pass"]},
+            "action items": {"all_patterns": ["You", "FAQ", "Tessa", "rollback"]},
+            "people": {"all_patterns": ["Tessa"]}
+          }
+        }
+      }
+    }
+  ]
+}

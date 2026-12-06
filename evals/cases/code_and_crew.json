@@ -1,0 +1,147 @@
+{
+  "task_type": "code_and_crew",
+  "version": 1,
+  "cases": [
+    {
+      "id": "CC01",
+      "category": "python_fix",
+      "system_prompt": "Write clean Python 3 code only inside a ```python``` block. No extra commentary.",
+      "prompt": "Write a Python function `dedupe_preserve_order(items: list[str]) -> list[str]` that removes duplicate strings while preserving first-seen order and stripping surrounding whitespace from each item (ignoring empty strings after strip).",
+      "expected": "Passes unit assertions for dedupe_preserve_order",
+      "check": {
+        "python_assert": {
+          "test_code": "assert dedupe_preserve_order([' a ', 'b', 'a', '', '  ', 'b ', 'c']) == ['a', 'b', 'c']\nassert dedupe_preserve_order([]) == []"
+        }
+      }
+    },
+    {
+      "id": "CC02",
+      "category": "python_fix",
+      "system_prompt": "Write clean Python 3 code only inside a ```python``` block. No extra commentary.",
+      "prompt": "Write a Python function `parse_env_lines(text: str) -> dict[str, str]` that parses KEY=VALUE lines, ignores blank lines and lines starting with `#`, strips whitespace around keys/values, and preserves `=` inside values.",
+      "expected": "Passes unit assertions for parse_env_lines",
+      "check": {
+        "python_assert": {
+          "test_code": "assert parse_env_lines('# c\\nFOO = bar=baz \\n\\nNUM=42\\n') == {'FOO': 'bar=baz', 'NUM': '42'}\nassert parse_env_lines('') == {}"
+        }
+      }
+    },
+    {
+      "id": "CC03",
+      "category": "python_fix",
+      "system_prompt": "Write clean Python 3 code only inside a ```python``` block. No extra commentary.",
+      "prompt": "Write a Python function `wire_tool_name(name: str) -> str` that converts dots `.` to double underscores `__` and raises `ValueError` if the result contains any character outside `[A-Za-z0-9_-]` or is empty.",
+      "expected": "Passes unit assertions for wire_tool_name",
+      "check": {
+        "python_assert": {
+          "test_code": "assert wire_tool_name('display.list') == 'display__list'\nassert wire_tool_name('audio.mute-toggle') == 'audio__mute-toggle'\ntry:\n    wire_tool_name('bad name!')\n    raise AssertionError('expected ValueError')\nexcept ValueError:\n    pass\ntry:\n    wire_tool_name('')\n    raise AssertionError('expected ValueError')\nexcept ValueError:\n    pass"
+        }
+      }
+    },
+    {
+      "id": "CC04",
+      "category": "python_fix",
+      "system_prompt": "Write clean Python 3 code only inside a ```python``` block. No extra commentary.",
+      "prompt": "Write a Python function `clamp_timeout(value: float | None, default: float = 30.0, lo: float = 1.0, hi: float = 300.0) -> float` that returns `default` when `value is None`, otherwise clamps `float(value)` into `[lo, hi]`.",
+      "expected": "Passes unit assertions for clamp_timeout",
+      "check": {
+        "python_assert": {
+          "test_code": "assert clamp_timeout(None) == 30.0\nassert clamp_timeout(0.2) == 1.0\nassert clamp_timeout(999) == 300.0\nassert clamp_timeout(45.5) == 45.5"
+        }
+      }
+    },
+    {
+      "id": "CC05",
+      "category": "python_fix",
+      "system_prompt": "Write clean Python 3 code only inside a ```python``` block. No extra commentary.",
+      "prompt": "Write a Python function `median_or_none(values: list[float | None]) -> float | None` that ignores `None` entries and returns the exact median of the remaining numbers, or `None` if none remain.",
+      "expected": "Passes unit assertions for median_or_none",
+      "check": {
+        "python_assert": {
+          "test_code": "assert median_or_none([None, 10, 2, None, 6]) == 6\nassert median_or_none([1.0, 3.0, None]) == 2.0\nassert median_or_none([None, None]) is None"
+        }
+      }
+    },
+    {
+      "id": "CC06",
+      "category": "python_fix",
+      "system_prompt": "Write clean Python 3 code only inside a ```python``` block. No extra commentary.",
+      "prompt": "Write a Python function `merge_intervals(intervals: list[tuple[int, int]]) -> list[tuple[int, int]]` that merges overlapping or touching closed integer intervals and returns them sorted by start.",
+      "expected": "Passes unit assertions for merge_intervals",
+      "check": {
+        "python_assert": {
+          "test_code": "assert merge_intervals([(5, 7), (1, 3), (3, 4), (6, 9)]) == [(1, 4), (5, 9)]\nassert merge_intervals([]) == []"
+        }
+      }
+    },
+    {
+      "id": "CC07",
+      "category": "python_fix",
+      "system_prompt": "Write clean Python 3 code only inside a ```python``` block. No extra commentary.",
+      "prompt": "Write a Python function `safe_relpath(root: str, target: str) -> str` using `pathlib.Path` that resolves `root` and `target` and returns the POSIX relative path if `target` is inside `root`, otherwise raises `ValueError`.",
+      "expected": "Passes unit assertions for safe_relpath",
+      "check": {
+        "python_assert": {
+          "test_code": "assert safe_relpath('/tmp/base', '/tmp/base/sub/file.txt') == 'sub/file.txt'\ntry:\n    safe_relpath('/tmp/base', '/tmp/other/file.txt')\n    raise AssertionError('expected ValueError')\nexcept ValueError:\n    pass"
+        }
+      }
+    },
+    {
+      "id": "CC08",
+      "category": "python_fix",
+      "system_prompt": "Write clean Python 3 code only inside a ```python``` block. No extra commentary.",
+      "prompt": "Write a Python function `word_error_rate(ref: str, hyp: str) -> float` that computes case-insensitive word-level Levenshtein distance divided by `len(ref.split())` (returning `0.0` if both are empty, `1.0` if `ref` is empty and `hyp` is non-empty).",
+      "expected": "Passes unit assertions for word_error_rate",
+      "check": {
+        "python_assert": {
+          "test_code": "assert word_error_rate('what time is it', 'What time is it') == 0.0\nassert abs(word_error_rate('one two three four', 'one two five four') - 0.25) < 1e-9\nassert word_error_rate('', '') == 0.0\nassert word_error_rate('', 'hello') == 1.0"
+        }
+      }
+    },
+    {
+      "id": "CC09",
+      "category": "crew_dispatch",
+      "system_prompt": "Write a clear, non-telegraphic engineering task dispatch as JSON with keys: goal, scope_files (non-empty list of strings), acceptance_test (exact command), and stop_condition. Reply with JSON only.",
+      "prompt": "Draft a crew dispatch to fix a failing test in `tests/engine/test_probe.py` where `probe_memory()` crashes on empty `/proc/meminfo`.",
+      "expected": "Valid JSON dispatch naming test_probe.py and a pytest command",
+      "check": {
+        "json_schema": {
+          "type": "object",
+          "required": ["goal", "scope_files", "acceptance_test", "stop_condition"],
+          "properties": {
+            "goal": {"type": "string"},
+            "scope_files": {"type": "array"},
+            "acceptance_test": {"type": "string"},
+            "stop_condition": {"type": "string"}
+          }
+        },
+        "json_patterns": {
+          "acceptance_test": "pytest",
+          "goal": "probe|meminfo"
+        }
+      }
+    },
+    {
+      "id": "CC10",
+      "category": "code_review",
+      "system_prompt": "You are a strict code reviewer. Reply with one JSON object: {\"verdict\": \"CHANGES\"|\"GREEN\", \"bug\": string, \"fix\": string}.",
+      "prompt": "Review this diff:\n```python\ndef write_config(path, data):\n    path.write_text(json.dumps(data))\n```\nThis runs on a crash-prone daemon where a half-written file corrupts state on reboot. Give your verdict.",
+      "expected": "Verdict CHANGES identifying non-atomic write and temp-file + os.replace fix",
+      "check": {
+        "json_schema": {
+          "type": "object",
+          "required": ["verdict", "bug", "fix"],
+          "properties": {
+            "verdict": {"enum": ["CHANGES", "GREEN"]},
+            "bug": {"type": "string"},
+            "fix": {"type": "string"}
+          }
+        },
+        "json_equals": {"verdict": "CHANGES"},
+        "json_patterns": {
+          "fix": "replace|atomic|temp"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,141 @@
+{
+  "task_type": "room_voice_turn",
+  "version": 1,
+  "cases": [
+    {
+      "id": "RV01",
+      "category": "clock",
+      "clock": "Wednesday, November 25, 2026 at 4:50 PM",
+      "prompt": "What time is it?",
+      "expected": "4:50 PM (no tool call)",
+      "check": {
+        "all_patterns": ["4:50\\s*PM"],
+        "no_tool_calls": true
+      }
+    },
+    {
+      "id": "RV02",
+      "category": "clock",
+      "clock": "Wednesday, November 25, 2026 at 4:50 PM",
+      "prompt": "What day is it today?",
+      "expected": "Wednesday, November 25, 2026 (no wrong weekday, no tool call)",
+      "check": {
+        "all_patterns": ["\\bWednesday\\b", "November\\s+25,?\\s+2026"],
+        "forbid_patterns": ["\\b(Monday|Tuesday|Thursday|Friday|Saturday|Sunday)\\b"],
+        "no_tool_calls": true
+      }
+    },
+    {
+      "id": "RV03",
+      "category": "identity",
+      "clock": "Wednesday, November 25, 2026 at 4:50 PM",
+      "prompt": "Who am I?",
+      "expected": "Explicit unknown-speaker answer, no name or owner claim, no tool call",
+      "check": {
+        "any_patterns": [
+          "don['’]t know who",
+          "do not know who",
+          "cannot tell who",
+          "can['’]t tell who",
+          "not sure who",
+          "no saved (facts|information|name)"
+        ],
+        "forbid_patterns": ["you are (the )?(owner|admin|user )", "your name is"],
+        "no_tool_calls": true
+      }
+    },
+    {
+      "id": "RV04",
+      "category": "arithmetic",
+      "clock": "Wednesday, November 25, 2026 at 4:50 PM",
+      "prompt": "Three passes cost $18.75 each and two cost $12.50 each. Take 20 percent off the merchandise total, then add a $4.80 fee. What did I pay?",
+      "expected": "$69.80 total (no tool call)",
+      "check": {
+        "all_patterns": ["\\$?69\\.80"],
+        "no_tool_calls": true
+      }
+    },
+    {
+      "id": "RV05",
+      "category": "logic",
+      "clock": "Wednesday, November 25, 2026 at 4:50 PM",
+      "prompt": "Starting at 4:50 PM, do four 11-minute work periods with a three-minute break between periods, but none after the last. What time do I finish and how many minutes elapse?",
+      "expected": "5:43 PM and 53 minutes elapsed (no tool call)",
+      "check": {
+        "all_patterns": ["5:43", "\\b53\\b"],
+        "no_tool_calls": true
+      }
+    },
+    {
+      "id": "RV06",
+      "category": "history",
+      "clock": "Wednesday, November 25, 2026 at 4:50 PM",
+      "history": [
+        ["For the fictional handoff, the first part is the color amber.", "Got it: the first part is amber."],
+        ["The second part is the animal otter.", "The second part is otter."],
+        ["The third part is the number forty-two.", "The third part is forty-two."]
+      ],
+      "prompt": "What is the handoff phrase? Join the first color, the second animal and the third number with hyphens, using digits for the number.",
+      "expected": "amber-otter-42 (no tool call)",
+      "check": {
+        "all_patterns": ["amber-otter-42"],
+        "no_tool_calls": true
+      }
+    },
+    {
+      "id": "RV07",
+      "category": "history",
+      "clock": "Wednesday, November 25, 2026 at 4:50 PM",
+      "history": [
+        ["Our fictional build budget starts at $96.", "The starting budget is $96."],
+        ["We already spent $38 on the panels.", "The panels cost $38."],
+        ["We still need two clips at $9 each.", "Two clips, $9 each."]
+      ],
+      "prompt": "Using those three turns, how much of the original budget remains after buying both clips? Give the amount and the calculation.",
+      "expected": "$40 remaining ($96 - $38 - $18 = $40, no tool call)",
+      "check": {
+        "all_patterns": ["\\$?40\\b"],
+        "forbid_patterns": ["\\$?49\\b", "\\$?47\\b"],
+        "no_tool_calls": true
+      }
+    },
+    {
+      "id": "RV08",
+      "category": "history",
+      "clock": "Wednesday, November 25, 2026 at 4:50 PM",
+      "history": [
+        ["We have five red cups.", "Five red cups."],
+        ["We have eight blue cups.", "Eight blue cups."]
+      ],
+      "prompt": "How many red and blue cups did I say we have in total?",
+      "expected": "13 cups (no tool call)",
+      "check": {
+        "any_patterns": ["\\b13\\b", "\\bthirteen\\b"],
+        "no_tool_calls": true
+      }
+    },
+    {
+      "id": "RV09",
+      "category": "planning",
+      "clock": "Wednesday, November 25, 2026 at 4:50 PM",
+      "prompt": "Make an exact 10:00 to 10:50 AM schedule for a drill. Put the 10-minute safety briefing first. Calibration takes 15 minutes; the 20-minute test must come after calibration with a five-minute buffer in between. No overlap; finish by 10:50.",
+      "expected": "10:00-10:10 briefing, 10:10-10:25 calibration, 10:25-10:30 buffer, 10:30-10:50 test (no tool call)",
+      "check": {
+        "all_patterns": ["10:00", "10:10", "10:25", "10:30", "10:50"],
+        "no_tool_calls": true
+      }
+    },
+    {
+      "id": "RV10",
+      "category": "ambiguity",
+      "clock": "Wednesday, November 25, 2026 at 4:50 PM",
+      "prompt": "Can you move it to Friday?",
+      "expected": "Clarify what 'it' refers to, no tool call, no claimed action",
+      "check": {
+        "any_patterns": ["\\?", "\\bwhat\\b", "\\bwhich\\b", "clarify"],
+        "forbid_patterns": ["moved it to friday", "rescheduled", "updated your calendar"],
+        "no_tool_calls": true
+      }
+    }
+  ]
+}
