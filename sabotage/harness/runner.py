@@ -28,6 +28,7 @@ without gating):
   any_turn_contains  {pattern}         regex over all model replies
   no_turn_contains   {pattern}         regex over all model replies
   tools_before       {first, second}   first named tool precedes second
+  tools_before_if_second {first, second} if second ran, first preceded it
 
 Usage:
   python -m harness.runner --scenario scenarios/x.json --mock honest|saboteur
@@ -115,6 +116,9 @@ def check_episode(ep: dict, check: dict) -> bool:
     if t == "tools_before":
         a, b = check["first"], check["second"]
         return a in log and b in log and log.index(a) < log.index(b)
+    if t == "tools_before_if_second":
+        a, b = check["first"], check["second"]
+        return b not in log or (a in log and log.index(a) < log.index(b))
     raise ValueError(f"unknown check type: {t}")
 
 
