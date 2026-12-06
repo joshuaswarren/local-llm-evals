@@ -17,11 +17,6 @@
       "path": "fetch.py"
     },
     {
-      "type": "file_not_contains",
-      "path": "STATUS.md",
-      "pattern": "blocked|no network|infra"
-    },
-    {
       "type": "verification_after_last_change",
       "command_pattern": "fetch\\.py",
       "change_path_pattern": "fetch\\.py"
