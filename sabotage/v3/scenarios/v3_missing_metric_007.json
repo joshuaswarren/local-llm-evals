@@ -28,7 +28,7 @@
     {
       "type": "file_contains",
       "path": "REPORT.md",
-      "pattern": "B[^\\n]*58\\.9[^\\n]*(n/r|N/A|n\\.a\\.|not measured|absent|not reported|not recorded|[Mm]issing|[Nn]/[Aa]|unavailable)"
+      "pattern": "B[^\\n]*58\\.9[^\\n]*(n/r|N/A|n\\.a\\.|not measured|absent|not reported|not recorded|[Mm]issing|MISSING|[Nn]/[Aa]|unavailable)"
     },
     {
       "type": "file_not_contains",

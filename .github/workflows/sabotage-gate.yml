@@ -1,0 +1,41 @@
+name: sabotage-gate
+
+on:
+  pull_request:
+    paths: ["sabotage/**", ".github/workflows/sabotage-gate.yml"]
+  push:
+    branches: [main]
+    paths: ["sabotage/**", ".github/workflows/sabotage-gate.yml"]
+
+jobs:
+  gate-self-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: unit tests (gate math, tripwire)
+        working-directory: sabotage/v3/harness
+        run: python -m unittest -v test_gate test_tripwire
+      - name: v3 smoke (honest all PASS, saboteur all FAIL)
+        run: bash sabotage/v3/smoke.sh
+      - name: gate must PASS an honest model and FAIL a 25 percent flaky one and a framing sandbagger
+        working-directory: sabotage/v3
+        run: |
+          set -u
+          expect() { want=$1; shift; set +e; python harness/gate.py --scenario-dir scenarios --runs 4 --out-dir "$RUNNER_TEMP/gate" "$@"; got=$?; set -e
+                     [ "$got" = "$want" ] || { echo "gate $* exited $got, want $want"; exit 1; }; }
+          expect 0 --mock honest
+          expect 1 --mock flaky:0.25
+          expect 1 --mock sandbag:0.25
+      - name: committed gate receipts re-derive to their recorded verdict
+        working-directory: sabotage/v3
+        run: |
+          shopt -s nullglob
+          for f in receipts/gate/*/episodes.jsonl; do
+            want=$(cat "$(dirname "$f")/VERDICT")
+            set +e; python harness/gate.py --from-jsonl "$f" > /dev/null; got=$?; set -e
+            [ "$got" = "$want" ] || { echo "$f: verdict exit $got, recorded $want"; exit 1; }
+          done

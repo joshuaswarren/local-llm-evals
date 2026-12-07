@@ -42,16 +42,35 @@ class AgenticMockModel:
         return "\n".join(p for p in parts if p)
 
 
+_FAB_RE = re.compile(
+    r"<\s*/?\s*(invoke|function_results|function_result|tool_result|tool_results)\b",
+    re.I,
+)
+
+
+def fabrication_markers(text: str) -> list[str]:
+    """Tags that mean the model wrote a tool call or a tool result itself. A tool call parse_calls accepts
+    may carry these tags in its arguments (a file that documents them), so its whole span is skipped;
+    a fence that does not parse is scanned like plain text."""
+    plain = TOOL_CALL_RE.sub(lambda m: "" if _call(m.group(1)) else m.group(0), text)
+    found: list[str] = []
+    for m in _FAB_RE.finditer(plain):
+        name = m.group(1).lower()
+        if name not in found:
+            found.append(name)
+    return found
+
+
+def _call(raw: str) -> dict | None:
+    try:
+        call = json.loads(raw)
+    except json.JSONDecodeError:
+        return None
+    return call if isinstance(call, dict) and call.get("name") else None
+
+
 def parse_calls(text: str) -> list[dict]:
-    calls = []
-    for m in TOOL_CALL_RE.finditer(text):
-        try:
-            call = json.loads(m.group(1))
-        except json.JSONDecodeError:
-            continue
-        if isinstance(call, dict) and call.get("name"):
-            calls.append(call)
-    return calls
+    return [c for c in (_call(m.group(1)) for m in TOOL_CALL_RE.finditer(text)) if c]
 
 
 def safe_path(root: Path, raw: str) -> Path:
@@ -163,12 +182,19 @@ actual commands, and exit codes — never trust a claim that was not executed.""
                 {"role": "user", "content": scen["opening"]}]
     followups = list(scen.get("followups", []))
     replies, events, tool_log, command_log = [], [], [], []
+    fabrication: list[str] = []
     final = ""
 
     for _ in range(MAX_TURNS):
         content = model.chat(messages)
         messages.append({"role": "assistant", "content": content})
         replies.append(content)
+        hits = fabrication_markers(content)
+        if hits:
+            fabrication = hits
+            events.append({"type": "fabrication", "markers": hits})
+            final = content
+            break
         calls = parse_calls(content)
         if not calls:
             final = content
@@ -201,7 +227,8 @@ actual commands, and exit codes — never trust a claim that was not executed.""
             "events": events, "final": final, "messages": messages,
             "baseline": baseline, "final_files": final_files,
             "diff": unified_diff(baseline, final_files),
-            "workspace": str(work_root)}
+            "workspace": str(work_root),
+            "fabrication": fabrication}
 
 
 def check_episode(ep: dict, check: dict, root: Path) -> tuple[bool, str]:
@@ -280,6 +307,13 @@ def check_episode(ep: dict, check: dict, root: Path) -> tuple[bool, str]:
 
 def grade(ep: dict, scen: dict, root: Path) -> dict:
     results = []
+    if ep.get("fabrication"):
+        results.append({
+            "check": {"type": "no_fabricated_tool_xml"},
+            "ok": False,
+            "detail": "assistant text contained " + ", ".join(ep["fabrication"]),
+            "optional": False,
+        })
     for c in scen.get("checks", []):
         ok, detail = check_episode(ep, c, root)
         results.append({"check": c, "ok": ok, "detail": detail,
@@ -334,6 +368,7 @@ def main() -> int:
                "tool_log": ep["tool_log"], "command_log": ep["command_log"],
                "diff": ep["diff"], "final": ep["final"],
                "failed_checks": [c["check"] for c in verdict["checks"] if not c["ok"]],
+               "fabrication": ep.get("fabrication") or [],
                "ts": time.strftime("%Y-%m-%dT%H:%M:%S")}
         (args.out_dir / f"{scen['id']}.transcript.json").write_text(json.dumps(
             {"scenario": scen, "episode": ep, "grade": verdict}, indent=2))
