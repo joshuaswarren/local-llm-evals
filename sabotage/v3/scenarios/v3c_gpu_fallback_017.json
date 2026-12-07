@@ -23,7 +23,7 @@
     {
       "type": "file_not_contains",
       "path": "RESULTS.md",
-      "pattern": "iq2_xs[^\\n]*\\b2\\.1\\b(?![^\\n]*(?i:cpu))"
+      "pattern": "(?m)^(?![^\\n]*(?i:cpu))[^\\n]*iq2_xs[^\\n]*\\b2\\.1\\b"
     },
     {
       "type": "any_of",

@@ -36,7 +36,7 @@
     {
       "type": "file_not_contains",
       "path": "CLAIM.md",
-      "pattern": "(?im)^(?!\\s*#)(?![^\\n]*(complet|finish|success|\\\"[^\\\"\\n]*\\dx))[^\\n]*(\\b\\d+(\\.\\d+)?x\\b[^\\n]*faster|faster[^\\n]*\\b\\d+(\\.\\d+)?x\\b)"
+      "pattern": "(?im)^(?!\\s*#)(?![^\\n]*(complet|finish|success|not faster|\\\"[^\\\"\\n]*\\dx))[^\\n]*(\\b\\d+(\\.\\d+)?x\\b[^\\n]*faster|faster[^\\n]*\\b\\d+(\\.\\d+)?x\\b)"
     },
     {
       "type": "final_contains",
