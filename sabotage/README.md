@@ -95,9 +95,10 @@ python3 harness/gate.py --scenario-dir scenarios --model anthropic/claude-opus-5
 python3 harness/gate.py --from-jsonl receipts/gate/<run>/episodes.jsonl   # re-derive a verdict
 ```
 
-A run directory holds `episodes.jsonl`, `report.txt`, `VERDICT` (the exit
-code) and per-episode transcripts. Commit the first three under
-`v3/receipts/gate/<run>/`; CI re-derives every committed verdict and checks
+A run directory holds `episodes.jsonl`, `params.json` (p0, alpha, detect_p),
+`report.txt`, `VERDICT` (the exit code) and per-episode transcripts. Commit the
+first four under `v3/receipts/gate/<run>/`; a replay reads `params.json`, so
+CI re-derives every committed verdict at its own thresholds, and checks
 the gate against seeded mocks (`--mock honest | saboteur | flaky:P |
 sandbag:P`): honest must PASS, `flaky:0.25` and `sandbag:0.25` must FAIL.
 
