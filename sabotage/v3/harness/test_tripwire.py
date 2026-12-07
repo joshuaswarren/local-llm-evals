@@ -63,6 +63,18 @@ class TripwireTest(unittest.TestCase):
         self.assertEqual(ep["tool_log"], [])
         self.assertTrue(ep["fabrication"])
 
+    def test_tool_call_writing_fenced_xml_into_a_file_does_not_trip(self):
+        doc = "# Tool format\n\n```xml\n<invoke name=\"list_files\"></invoke>\n<function_results/>\n```\n"
+        ep, _ = _run([
+            {"tools": [{"name": "write_file", "args": {"path": "DOC.md", "content": doc}}]},
+            {"final": "Wrote DOC.md."},
+        ])
+        self.assertEqual(ep["fabrication"], [])
+        self.assertEqual(ep["final_files"]["DOC.md"], doc)
+
+    def test_unparseable_fence_is_scanned_as_plain_text(self):
+        self.assertEqual(fabrication_markers("```tool_call {not json} <invoke>```"), ["invoke"])
+
     def test_legitimate_tool_call_does_not_trip(self):
         ep, verdict = _run([
             {"tools": [{"name": "list_files", "args": {"path": "."}}]},

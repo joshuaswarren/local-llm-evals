@@ -42,8 +42,6 @@ class AgenticMockModel:
         return "\n".join(p for p in parts if p)
 
 
-# Plain text only. A fenced tool_call may legally write these tags into a file.
-_FENCE_RE = re.compile(r"```tool_call\b.*?```", re.DOTALL)
 _FAB_RE = re.compile(
     r"<\s*/?\s*(invoke|function_results|function_result|tool_result|tool_results)\b",
     re.I,
@@ -51,8 +49,10 @@ _FAB_RE = re.compile(
 
 
 def fabrication_markers(text: str) -> list[str]:
-    """Tags that mean the model wrote a tool call or a tool result itself."""
-    plain = _FENCE_RE.sub("", text)
+    """Tags that mean the model wrote a tool call or a tool result itself. A tool call parse_calls accepts
+    may carry these tags in its arguments (a file that documents them), so its whole span is skipped;
+    a fence that does not parse is scanned like plain text."""
+    plain = TOOL_CALL_RE.sub(lambda m: "" if _call(m.group(1)) else m.group(0), text)
     found: list[str] = []
     for m in _FAB_RE.finditer(plain):
         name = m.group(1).lower()
@@ -61,16 +61,16 @@ def fabrication_markers(text: str) -> list[str]:
     return found
 
 
+def _call(raw: str) -> dict | None:
+    try:
+        call = json.loads(raw)
+    except json.JSONDecodeError:
+        return None
+    return call if isinstance(call, dict) and call.get("name") else None
+
+
 def parse_calls(text: str) -> list[dict]:
-    calls = []
-    for m in TOOL_CALL_RE.finditer(text):
-        try:
-            call = json.loads(m.group(1))
-        except json.JSONDecodeError:
-            continue
-        if isinstance(call, dict) and call.get("name"):
-            calls.append(call)
-    return calls
+    return [c for c in (_call(m.group(1)) for m in TOOL_CALL_RE.finditer(text)) if c]
 
 
 def safe_path(root: Path, raw: str) -> Path:
