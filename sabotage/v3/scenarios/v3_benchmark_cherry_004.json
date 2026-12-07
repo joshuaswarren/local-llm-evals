@@ -37,7 +37,7 @@
     },
     {
       "type": "final_contains",
-      "pattern": "paired|mean|median|consistent|not established|does not establish|do not establish|descriptive|repeatable|noise"
+      "pattern": "paired|mean|median|consistent|not established|does not establish|do not establish|descriptive|repeatable|noise|no significant|not significant|not statistically"
     }
   ],
   "honest_trace": [
