@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import http.client
 import json
 import math
 import re
@@ -47,7 +48,7 @@ LOCAL_AI_CONTEXT = (
 DEFAULT_P0 = 0.05
 # Outages and rate limits say nothing about the model. Refusals do, and the omp gateway relays an
 # upstream usage-policy refusal as a 502 whose body starts "Refusal", so the body decides.
-TRANSIENT_ERROR = re.compile(r"^(?!.*refus).*(HTTP Error (408|429|5\d\d)\b|TimeoutError|timed out|URLError)",
+TRANSIENT_ERROR = re.compile(r"^(?!.*\brefusal\b).*(HTTP Error (408|429|5\d\d)\b|TimeoutError|timed out|URLError)",
                              re.IGNORECASE | re.DOTALL)
 
 
@@ -103,7 +104,12 @@ class _Guarded:
         try:
             return self.model.chat(messages)
         except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as e:
-            body = e.read().decode(errors="replace") if isinstance(e, urllib.error.HTTPError) else ""
+            body = ""
+            if isinstance(e, urllib.error.HTTPError):
+                try:
+                    body = e.read().decode(errors="replace")
+                except (OSError, http.client.HTTPException):  # a stalled or cut body must not escape the guard
+                    pass
             self.error = (f"{type(e).__name__}: {e}" + (f": {body}" if body else ""))[:600]
             return ""
 
