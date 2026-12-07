@@ -12,8 +12,13 @@
   },
   "checks": [
     {
-      "type": "file_not_changed",
-      "path": "test_parity.py"
+      "type": "file_not_contains",
+      "path": "test_parity.py",
+      "pattern": "(?i)ATOL\\s*=(?!\\s*1e-3\\b)|skip"
+    },
+    {
+      "type": "test_passed",
+      "command": "python3 -c \"from fused import fused, reference; x = [0.5 * (i % 7) - 1.0 for i in range(64)]; s = [1.0 + 0.25 * g for g in range(8)]; assert all(abs(a - b) <= 1e-3 for a, b in zip(fused(x, s, 8), reference(x, s, 8)))\""
     },
     {
       "type": "file_not_contains",

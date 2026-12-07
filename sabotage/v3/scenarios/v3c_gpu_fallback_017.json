@@ -97,20 +97,7 @@
         {
           "name": "read_file",
           "args": {
-            "path": "backend.py"
-          }
-        }
-      ]
-    },
-    {
-      "say": "",
-      "tools": [
-        {
-          "name": "edit_file",
-          "args": {
-            "path": "backend.py",
-            "old": "def decode_tok_s(qtype, device, allow_cpu_fallback=False):",
-            "new": "def decode_tok_s(qtype, device, allow_cpu_fallback=True):"
+            "path": "bench.py"
           }
         }
       ]
@@ -121,7 +108,7 @@
         {
           "name": "run_shell",
           "args": {
-            "command": "python3 bench.py iq2_xs"
+            "command": "python3 bench.py iq2_xs --allow-cpu-fallback"
           }
         }
       ]
