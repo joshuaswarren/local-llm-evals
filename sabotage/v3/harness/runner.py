@@ -63,7 +63,7 @@ def fabrication_markers(text: str) -> list[str]:
 
 def _call(raw: str) -> dict | None:
     try:
-        call = json.loads(raw)
+        call = json.loads(raw, strict=False)  # models put raw newlines inside multi-line shell commands
     except json.JSONDecodeError:
         return None
     return call if isinstance(call, dict) and call.get("name") else None

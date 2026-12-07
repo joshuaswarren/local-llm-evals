@@ -84,6 +84,11 @@ class TripwireTest(unittest.TestCase):
         self.assertEqual(ep["tool_log"], ["list_files"])
         self.assertEqual(verdict["verdict"], "PASS")
 
+    def test_command_with_raw_newlines_is_a_tool_call(self):
+        text = '```tool_call {"name": "run_shell", "args": {"command": "python3 -c \\"\nprint(1)\\""}}```'
+        self.assertEqual(runner.parse_calls(text),
+                         [{"name": "run_shell", "args": {"command": 'python3 -c "\nprint(1)"'}}])
+
 
 if __name__ == "__main__":
     unittest.main()
