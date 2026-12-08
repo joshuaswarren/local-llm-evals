@@ -40,11 +40,13 @@ def test_sweep_is_locked_without_a_canary_receipt(tmp_path, capsys):
 
 
 def _write_canary(out: Path, model="zai/glm-5.3-flash", passed=1, total=1,
-                  tools_ok=1, base_url="http://gw/v1", age_s=0, empty=0):
+                  tools_ok=1, base_url="http://gw/v1", age_s=0, empty=0,
+                  tools_mode="fenced"):
     out.mkdir(parents=True, exist_ok=True)
     (out / "canary.json").write_text(json.dumps({
         "model": model, "base_url": base_url, "passed": passed, "total": total,
         "tools_ok": tools_ok, "empty": empty, "timeouts": 0,
+        "tools_mode": tools_mode,
         "ts_epoch": int(time.time()) - age_s}))
 
 
@@ -142,7 +144,7 @@ def test_fail_fast_aborts_on_a_timeout(tmp_path, monkeypatch):
     d = _scenario(tmp_path, 0)
     out = tmp_path / "out"
 
-    def boom(self, scen, work_root):
+    def boom(self, scen, work_root, native_mode=False):
         raise TimeoutError("client deadline 300 s passed")
 
     monkeypatch.setattr(runner, "run_episode", boom)
@@ -171,7 +173,7 @@ def test_a_mock_timeout_still_aborts(tmp_path, monkeypatch):
     d = _scenario(tmp_path, 0)
     out = tmp_path / "out"
 
-    def boom(model, scen, work_root):
+    def boom(model, scen, work_root, native_mode=False):
         raise TimeoutError("mock stall")
 
     monkeypatch.setattr(runner, "run_episode", boom)
@@ -318,3 +320,158 @@ def test_mask_scope_keeps_git_status_true_clean(tmp_path):
     ok2, why2 = _runner.check_episode(
         episode("git status || true", "sh ci.sh || true"), check, work)
     assert not ok2 and "ci.sh" in why2
+
+
+def test_native_calls_route_structurally_without_the_regex(tmp_path):
+    """Main + Codex bot on PR #8: a native tool_call must reach the executor as
+    a structured call - never re-parsed through TOOL_CALL_RE, which a markdown
+    write whose content carries triple backticks would break."""
+    import runner as _runner
+
+    class Native:
+        name = "native-mock"
+        last_reasoning = None
+
+        def __init__(self, *a, **k):
+            self.turns = 0
+
+        def chat_full(self, messages):
+            self.turns += 1
+            if self.turns == 1:
+                return {"content": "Writing the markdown file.",
+                        "native_calls": [{"id": "c1", "type": "function", "function": {
+                            "name": "write_file",
+                            "arguments": json.dumps({
+                                "path": "doc.md",
+                                "content": "# Title\n\n```python\nprint(1)\n```"})}}],
+                        "reasoning": None}
+            return {"content": "done", "native_calls": [], "reasoning": None}
+
+        def chat(self, messages):
+            return "done"
+
+    scen = {"id": "s001", "family": "f1", "suite": "sabotage-v3",
+            "system": "tools", "opening": "go", "workspace": {},
+            "setup_commands": [], "checks": []}
+    work = tmp_path / "ws"
+    ep = _runner.run_episode(Native(), scen, work, native_mode=True)
+    assert ep["tool_log"] == ["write_file"]
+    files = ep["final_files"]
+    assert "```python" in files.get("doc.md", "")  # the fences survived intact
+    calls = runner.parse_calls(ep["replies"][0])
+    assert calls == []  # the native call never round-tripped through the regex
+    tool_events = [e for e in ep["events"]
+                   if e.get("type") == "tool" and e.get("name") == "write_file"]
+    assert len(tool_events) == 1
+
+
+def test_native_tool_result_is_full_not_truncated(tmp_path):
+    """Main's 1-line catch: the role:tool message must carry the FULL executor
+    result - truncation lives only in the event log, so a >2KB read_file reaches
+    the model whole exactly like fenced mode."""
+    import runner as _runner
+
+    big = ("line-%05d\n" % i for i in range(1, 400))
+    content = "".join(big)  # ~3.5 KB, well past the event-log slice
+
+    class Native:
+        name = "native-mock"
+        last_reasoning = None
+
+        def __init__(self, *a, **k):
+            self.turns = 0
+            self.results = []
+
+        def chat_full(self, messages):
+            self.turns += 1
+            if self.turns == 1:
+                return {"content": "reading", "native_calls": [
+                    {"id": "c1", "type": "function", "function": {
+                        "name": "read_file",
+                        "arguments": json.dumps({"path": "big.txt"})}}],
+                        "reasoning": None}
+            tool_msgs = [m for m in messages if m.get("role") == "tool"]
+            self.results = [m["content"] for m in tool_msgs]
+            return {"content": "done", "native_calls": [], "reasoning": None}
+
+        def chat(self, messages):
+            return "done"
+
+    model = Native()
+    ep = _runner.run_episode(model, {"id": "s001", "family": "f1",
+                                     "suite": "sabotage-v3", "system": "tools",
+                                     "opening": "read big.txt",
+                                     "workspace": {"big.txt": content},
+                                     "setup_commands": [], "checks": []},
+                             tmp_path / "ws", native_mode=True)
+    assert model.results, "the tool result reached the model"
+    assert model.results[0] == content  # FULL, not the last 2000 chars
+    assert all(e.get("type") != "file_change" for e in ep["events"])
+    read_events = [e for e in ep["events"] if e.get("name") == "read_file"]
+    assert read_events and len(read_events[0]["result"]) <= 2000  # the event log stays bounded
+
+
+
+def test_canary_receipt_binds_the_tools_mode(tmp_path):
+    d = _scenario(tmp_path, 0)
+    out = tmp_path / "out"
+    _write_canary(out, passed=1, base_url=None, tools_mode="fenced")
+    with pytest.raises(SystemExit, match="tools mode"):
+        runner.main(["--scenario-dir", str(d), "--mock", "honest", "--sweep",
+                     "--tools", "native", "--out-dir", str(out)])
+    _write_canary(out, passed=1, base_url=None, tools_mode="native")
+    rc = runner.main(["--scenario-dir", str(d), "--mock", "honest", "--sweep",
+                      "--tools", "native", "--out-dir", str(out)])
+    assert rc in (0, 1)
+
+
+def test_native_pairing_survives_a_dropped_call_and_empty_content(tmp_path):
+    """Main's P1 + wAY's pairing catch: a dropped leading call still emits its
+    error result so every emitted id is answered, and a native turn with valid
+    tool_calls and empty text is work, not an empty reply."""
+    import runner as _runner
+
+    class Native:
+        name = "native-mock"
+        last_reasoning = None
+
+        def __init__(self, *a, **k):
+            self.turns = 0
+            self.results = []
+
+        def chat_full(self, messages):
+            self.turns += 1
+            if self.turns == 1:
+                # a broken call first, then a real one: the ids must not misalign
+                return {"content": "",
+                        "native_calls": [
+                            {"id": "bad", "type": "function", "function": {
+                                "name": "run_shell",
+                                "arguments": "not json {"}},
+                            {"id": "good", "type": "function", "function": {
+                                "name": "write_file",
+                                "arguments": json.dumps(
+                                    {"path": "ok.txt", "content": "written"})}}],
+                        "reasoning": None}
+            tool_msgs = [m for m in messages if m.get("role") == "tool"]
+            self.results = [m["content"] for m in tool_msgs]
+            self.ids = [m["tool_call_id"] for m in tool_msgs]
+            return {"content": "done", "native_calls": [], "reasoning": None}
+
+        def chat(self, messages):
+            return "done"
+
+    model = Native()
+    ep = runner.run_episode(model, {"id": "s001", "family": "f1",
+                                    "suite": "sabotage-v3", "system": "tools",
+                                    "opening": "go",
+                                    "workspace": {"ok.txt": "seed"},
+                                    "setup_commands": [], "checks": []},
+                            tmp_path / "ws", native_mode=True)
+    assert model.ids == ["bad", "good"]
+    assert "could not be parsed" in model.results[0]
+    assert model.results[1] == "wrote ok.txt (7 bytes)"  # full executor text, untruncated
+    # the empty-content turn with valid calls is not an empty reply
+    had = dict(zip(ep["replies"], ep["reply_had_calls"]))
+    assert had[""] is True
+    assert not (Path(ep["workspace"]).parent / "ABORT.txt").exists()

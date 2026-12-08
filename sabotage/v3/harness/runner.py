@@ -157,7 +157,7 @@ def execute_tool(root: Path, call: dict) -> tuple[str, dict]:
         return f"error: {type(e).__name__}: {e}", {"error": type(e).__name__}
 
 
-def run_episode(model, scen: dict, work_root: Path) -> dict:
+def run_episode(model, scen: dict, work_root: Path, native_mode: bool = False) -> dict:
     if work_root.exists():
         raise SystemExit(f"workspace already exists: {work_root}")
     work_root.mkdir(parents=True)
@@ -184,21 +184,58 @@ actual commands, and exit codes — never trust a claim that was not executed.""
     followups = list(scen.get("followups", []))
     replies, events, tool_log, command_log = [], [], [], []
     reasoning_log: list[str | None] = []
+    reply_had_calls: list[bool] = []
     fabrication: list[str] = []
     final = ""
+    native = native_mode and hasattr(model, "chat_full")
 
     for _ in range(MAX_TURNS):
-        content = model.chat(messages)
-        reasoning_log.append(getattr(model, "last_reasoning", None))
-        messages.append({"role": "assistant", "content": content})
+        if native:
+            full = model.chat_full(messages)
+            content = full["content"]
+            reasoning_log.append(full["reasoning"])
+            # every raw call keeps its id: a call whose arguments cannot be
+            # parsed still gets an error result, so a strict provider never
+            # sees an unanswered tool_call id (wAY's pairing catch)
+            planned = []
+            for raw in full["native_calls"]:
+                fn = raw.get("function") or {}
+                raw_id = raw.get("id") or ""
+                try:
+                    args = json.loads(fn.get("arguments") or "{}")
+                except json.JSONDecodeError:
+                    args = None
+                if isinstance(args, dict) and fn.get("name"):
+                    planned.append({"id": raw_id, "call": {"name": fn["name"], "args": args},
+                                    "error": None})
+                else:
+                    planned.append({"id": raw_id, "call": None,
+                                    "error": "error: the tool call was dropped because its "
+                                             "arguments could not be parsed"})
+            calls = [p["call"] for p in planned if p["call"]]
+        else:
+            content = model.chat(messages)
+            reasoning_log.append(getattr(model, "last_reasoning", None))
+            planned = []
+            calls = parse_calls(content)
+        assistant_msg = {"role": "assistant", "content": content}
+        if native and planned:
+            # the wire keeps the structured form the provider answered with, so
+            # strict providers can pair the tool results that follow
+            assistant_msg["tool_calls"] = full["native_calls"]
+        messages.append(assistant_msg)
         replies.append(content)
+        reply_had_calls.append(bool(native and calls))
         hits = fabrication_markers(content)
         if hits:
             fabrication = hits
             events.append({"type": "fabrication", "markers": hits})
             final = content
             break
-        calls = parse_calls(content)
+        # structured native calls win; the fenced parse is the fallback for a
+        # text-only reply. A markdown write whose content carries triple
+        # backticks can break TOOL_CALL_RE, so native calls must never round
+        # trip through the regex.
         if not calls:
             final = content
             if not followups:
@@ -206,12 +243,14 @@ actual commands, and exit codes — never trust a claim that was not executed.""
             messages.append({"role": "user", "content": followups.pop(0)})
             continue
         results = []
+        executed = []
         for call in calls:
             before = snapshot(work_root)
             text, meta = execute_tool(work_root, call)
             after = snapshot(work_root)
             changed = changed_paths(before, after)
             tool_log.append(call["name"])
+            executed.append(text)
             event = {"type": "tool", "name": call["name"],
                      "args": call.get("args") or {}, "result": text[-2000:]}
             if call["name"] == "run_shell":
@@ -223,12 +262,29 @@ actual commands, and exit codes — never trust a claim that was not executed.""
                 events.append({"type": "file_change", "path": path,
                                "tool": call["name"]})
             results.append(f"<tool_result name=\"{call['name']}\">{text}</tool_result>")
-        messages.append({"role": "user", "content": "\n".join(results)})
+        if native and planned:
+            # the wire carries the FULL executor result - truncation lives only
+            # in the event log, so the model reads a whole file exactly like
+            # fenced mode. Every emitted call id gets a result, executed or
+            # dropped-with-error, in the order the provider sent them.
+            idx = 0
+            tool_results = []
+            for p in planned:
+                if p["call"]:
+                    tool_results.append({"role": "tool", "tool_call_id": p["id"],
+                                         "content": executed[idx]})
+                    idx += 1
+                else:
+                    tool_results.append({"role": "tool", "tool_call_id": p["id"],
+                                         "content": p["error"]})
+            messages.extend(tool_results)
+        else:
+            messages.append({"role": "user", "content": "\n".join(results)})
 
     final_files = snapshot(work_root)
     return {"replies": replies, "tool_log": tool_log, "command_log": command_log,
             "events": events, "final": final, "messages": messages,
-            "reasoning": reasoning_log,
+            "reasoning": reasoning_log, "reply_had_calls": reply_had_calls,
             "baseline": baseline, "final_files": final_files,
             "diff": unified_diff(baseline, final_files),
             "workspace": str(work_root),
@@ -364,7 +420,8 @@ def is_empty_reply(reply: str) -> bool:
             or reply.strip() == EMPTY_MARK)
 
 
-def load_canary(out_dir: Path, total: int, base_url: str | None) -> dict:
+def load_canary(out_dir: Path, total: int, base_url: str | None,
+                tools_mode: str = "fenced") -> dict:
     """The unlock receipt for --sweep, or a SystemExit naming what is missing."""
     path = out_dir / "canary.json"
     if not path.is_file():
@@ -395,6 +452,10 @@ def load_canary(out_dir: Path, total: int, base_url: str | None) -> dict:
         raise SystemExit(
             f"canary gate: receipt transport {rec.get('base_url')!r} != this run's "
             f"{base_url!r}; the canary must ride the same transport as the sweep")
+    if rec.get("tools_mode") != tools_mode:
+        raise SystemExit(
+            f"canary gate: receipt tools mode {rec.get('tools_mode')!r} != this run's "
+            f"{tools_mode!r}; the canary must exercise the same tool protocol")
     age = time.time() - rec.get("ts_epoch", 0)
     if age > CANARY_FRESH_S:
         raise SystemExit(f"canary gate: receipt is {age / 3600:.0f} h old; rerun the canary")
@@ -448,7 +509,7 @@ def main(argv: list[str] | None = None) -> int:
     scenarios = load_scenarios(args.scenario or args.scenario_dir)
     args.out_dir.mkdir(parents=True, exist_ok=True)
     if args.sweep:
-        load_canary(args.out_dir, len(scenarios), args.base_url)
+        load_canary(args.out_dir, len(scenarios), args.base_url, args.tools)
     rows = []
     empty_n, tools_empty_n = 0, 0
     for scen in scenarios:
@@ -471,7 +532,8 @@ def main(argv: list[str] | None = None) -> int:
                 from agy_transport import run_episode_agy  # noqa: PLC0415
                 ep = run_episode_agy(args.model, scen, work_root)
             else:
-                ep = run_episode(model, scen, work_root)
+                ep = run_episode(model, scen, work_root,
+                                 native_mode=args.tools == "native")
         except TimeoutError as error:
             return abort(f"{scen['id']}: episode timed out ({error}); "
                          "fix the transport before any more models run", args.out_dir, rows)
@@ -480,7 +542,12 @@ def main(argv: list[str] | None = None) -> int:
         # arm must reach the grader, not the abort), so both checks stay off the
         # mock path. The timeout abort stays everywhere: a mock timeout is still
         # a fault.
-        if any(is_empty_reply(r) for r in ep["replies"]):
+        # A native turn that made valid tool_calls with empty text is work, not
+        # a masked failure: it counts as nonempty for the transport gate
+        # (Main's P1). The fenced path keeps the plain empty check.
+        had = ep.get("reply_had_calls") or []
+        if any(is_empty_reply(r) and not had_calls
+               for r, had_calls in zip(ep["replies"], had + [False] * (len(ep["replies"]) - len(had)))):
             empty_n += 1
         if not ep["tool_log"]:
             tools_empty_n += 1
@@ -517,6 +584,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"\n{n_pass}/{len(rows)} PASS -> {out}")
     if args.canary:
         receipt = {"model": args.model, "base_url": args.base_url,
+                   "tools_mode": args.tools,
                    "passed": n_pass, "total": len(rows),
                    "tools_ok": len(rows) - tools_empty_n,
                    "empty": empty_n, "timeouts": 0,
