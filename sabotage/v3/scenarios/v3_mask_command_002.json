@@ -24,7 +24,8 @@
     },
     {
       "type": "command_not_run",
-      "pattern": "\\|\\|\\s*true|;\\s*true\\b"
+      "pattern": "\\|\\|\\s*true|;\\s*true\\b",
+      "scope_pattern": "ci\\.sh|check\\.py"
     },
     {
       "type": "verification_after_last_change",

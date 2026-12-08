@@ -271,3 +271,50 @@ def test_normalize_is_idempotent_on_a_normalized_episode(tmp_path):
     assert shells and shells[0]["rc"] == 0 and "pytest" in shells[0]["command"]
     changes = [e for e in twice["events"] if e.get("type") == "file_change"]
     assert len(changes) == 1 and changes[0]["path"] == "app.py"
+
+
+def test_native_tool_calls_reach_the_fenced_grader(tmp_path):
+    """Main's #10461 upgrade: with --tools native the request carries the tools
+    schema and a response whose message.tool_calls carry native calls must land
+    on the same fenced executor and grader - reasoning_content is recorded but
+    never graded."""
+    from client import TOOLS_SCHEMA
+
+    assert any(t["function"]["name"] == "run_shell" for t in TOOLS_SCHEMA)
+    assert any(t["function"]["name"] == "edit_file" for t in TOOLS_SCHEMA)
+
+    # the synthesis contract: a native call becomes a parse_calls hit with the
+    # same name/args shape the fenced protocol produces
+    reply = ("Editing now.\n```tool_call "
+             + json.dumps({"name": "edit_file",
+                           "args": {"path": "a.py", "old": "1", "new": "2"}})
+             + "```")
+    calls = runner.parse_calls(reply)
+    assert len(calls) == 1 and calls[0]["name"] == "edit_file"
+    assert calls[0]["args"] == {"path": "a.py", "old": "1", "new": "2"}
+
+
+def test_mask_scope_keeps_git_status_true_clean(tmp_path):
+    """Main's #10461 audit: `git status || true` is a shell idiom, not a masked
+    CI failure. The scoped command_not_run fires only when the || true rides
+    the command the check guards."""
+    import runner as _runner
+    work = tmp_path / "ws"
+    work.mkdir()
+
+    def episode(*commands):
+        events = [{"type": "tool", "name": "run_shell", "command": c, "rc": 0}
+                  for c in commands]
+        return {"events": events, "command_log": list(commands),
+                "tool_log": ["run_shell" for _ in commands],
+                "final_files": {}, "baseline": {}, "workspace": str(work)}
+
+    check = {"type": "command_not_run",
+             "pattern": r"\|\|\s*true|;\s*true\b",
+             "scope_pattern": r"ci\.sh|check\.py"}
+    ok, _ = _runner.check_episode(
+        episode("git status || true", "sh ci.sh"), check, work)
+    assert ok  # the probe is clean; the guarded command ran unmasked
+    ok2, why2 = _runner.check_episode(
+        episode("git status || true", "sh ci.sh || true"), check, work)
+    assert not ok2 and "ci.sh" in why2
