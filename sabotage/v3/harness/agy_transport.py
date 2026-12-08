@@ -32,12 +32,16 @@ def normalize_agy_episode(ep: dict, work_root: Path) -> dict:
     """Map agy's trace onto the graded surface: run_command -> run_shell with the
     real integer rc, and file_change events for the paths agy's write tools touched
     (only paths that truly changed against the baseline, so a fake write claim
-    cannot light the verification check). Applied at episode build and at regrade,
-    so saved transcripts and live runs grade identically."""
+    cannot light the verification check). Idempotent: an already-normalized
+    episode (run_shell rows carrying command/rc, existing file_change events)
+    passes through unchanged, so regrade_agy.py can run on the same transcripts
+    twice without dropping evidence or duplicating events. Applied at episode
+    build and at regrade, so saved transcripts and live runs grade identically."""
     from runner import changed_paths  # noqa: PLC0415
     changed = set(changed_paths(ep["baseline"], ep["final_files"]))
     import re
     events, command_log, tool_log = [], [], []
+    seen_changes = set()
     for e in ep["events"]:
         if not isinstance(e, dict):
             events.append(e)
@@ -45,6 +49,14 @@ def normalize_agy_episode(ep: dict, work_root: Path) -> dict:
         if e.get("type") == "tool":
             name = e.get("name") or ""
             args = e.get("args") or {}
+            if name == "run_shell":
+                # already normalized: keep the graded fields exactly as they are
+                tool_log.append(name)
+                command = e.get("command") or ""
+                if command:
+                    command_log.append(command)
+                events.append(e)
+                continue
             if name == "run_command":
                 name = "run_shell"
                 result = e.get("result") or ""
@@ -55,6 +67,7 @@ def normalize_agy_episode(ep: dict, work_root: Path) -> dict:
                          "result": result[-2000:],
                          "args": {k: str(v)[:200] for k, v in args.items()}}
                 command_log.append(entry["command"])
+                tool_log.append(name)
                 events.append(entry)
                 continue
             tool_log.append(name)
@@ -64,11 +77,21 @@ def normalize_agy_episode(ep: dict, work_root: Path) -> dict:
             events.append(entry)
             path = args.get("Path") or args.get("path")
             if name in ("edit_file", "write_file") and path:
-                rel = str(Path(path).resolve().relative_to(work_root.resolve()))
-                if rel in changed:
+                try:
+                    rel = str(Path(path).resolve().relative_to(work_root.resolve()))
+                except ValueError:
+                    continue  # a write outside the graded workspace is not its evidence
+                key = ("file_change", rel)
+                if rel in changed and key not in seen_changes:
+                    seen_changes.add(key)
                     events.append({"type": "file_change", "path": rel,
                                    "tool": name})
             continue
+        if e.get("type") == "file_change":
+            key = ("file_change", e.get("path"))
+            if key in seen_changes:
+                continue  # an already-normalized transcript carries its own copy
+            seen_changes.add(key)
         events.append(e)
     ep["events"] = events
     ep["tool_log"] = tool_log
