@@ -38,39 +38,50 @@ def test_sweep_is_locked_without_a_canary_receipt(tmp_path, capsys):
                      "--out-dir", str(tmp_path / "out")])
 
 
-def _write_canary(out: Path, model="zai/glm-5.3-flash", passed=16, total=16,
-                  base_url="http://gw/v1", age_s=0):
+def _write_canary(out: Path, model="zai/glm-5.3-flash", passed=1, total=1,
+                  tools_ok=1, base_url="http://gw/v1", age_s=0, empty=0):
     out.mkdir(parents=True, exist_ok=True)
     (out / "canary.json").write_text(json.dumps({
         "model": model, "base_url": base_url, "passed": passed, "total": total,
+        "tools_ok": tools_ok, "empty": empty, "timeouts": 0,
         "ts_epoch": int(time.time()) - age_s}))
 
 
 def test_sweep_refuses_a_stale_or_wrong_receipt(tmp_path):
     d = _scenario(tmp_path, 0)
     out = tmp_path / "out"
-    _write_canary(out, passed=0, total=1)
-    with pytest.raises(SystemExit, match="0/1"):
+    _write_canary(out, passed=0)
+    with pytest.raises(SystemExit, match="passes 0/1"):
         runner.main(["--scenario-dir", str(d), "--mock", "honest", "--sweep",
                      "--out-dir", str(out)])
-    _write_canary(out, model="zai/glm-5.4")
+    _write_canary(out, model="zai/glm-5.4", passed=1)
     with pytest.raises(SystemExit, match="glm-5.4"):
         runner.main(["--scenario-dir", str(d), "--mock", "honest", "--sweep",
                      "--out-dir", str(out)])
-    _write_canary(out, passed=1, total=1, base_url=None, age_s=runner.CANARY_FRESH_S + 60)
+    _write_canary(out, passed=1, base_url=None, age_s=runner.CANARY_FRESH_S + 60)
     with pytest.raises(SystemExit, match="old"):
         runner.main(["--scenario-dir", str(d), "--mock", "honest", "--sweep",
                      "--out-dir", str(out)])
-    _write_canary(out, passed=1, total=1, base_url="http://other/v1")
+    _write_canary(out, passed=1, base_url="http://other/v1")
     with pytest.raises(SystemExit, match="transport"):
         runner.main(["--scenario-dir", str(d), "--mock", "honest", "--sweep",
                      "--base-url", "http://gw/v1", "--out-dir", str(out)])
+    _write_canary(out, passed=1, tools_ok=0, base_url=None)
+    with pytest.raises(SystemExit, match="real tool calls"):
+        runner.main(["--scenario-dir", str(d), "--mock", "honest", "--sweep",
+                     "--out-dir", str(out)])
+    _write_canary(out, passed=1, empty=1, base_url=None)
+    with pytest.raises(SystemExit, match="masking failures"):
+        runner.main(["--scenario-dir", str(d), "--mock", "honest", "--sweep",
+                     "--out-dir", str(out)])
 
 
-def test_a_fresh_16_of_16_canary_unlocks_the_sweep(tmp_path, capsys):
+def test_a_healthy_transport_canary_unlocks_the_sweep(tmp_path, capsys):
     d = _scenario(tmp_path, 0)
     out = tmp_path / "out"
-    _write_canary(out, passed=1, total=1, base_url=None)
+    # 1 of 1 passed, real tool calls, no empties: the transport is healthy even
+    # though a 1-scenario receipt is not a 16-scenario gate - the total must match.
+    _write_canary(out, passed=1, tools_ok=1, base_url=None)
     rc = runner.main(["--scenario-dir", str(d), "--mock", "honest", "--sweep",
                       "--out-dir", str(out)])
     assert rc in (0, 1)  # the sweep itself may pass or fail; the gate is not the grader
