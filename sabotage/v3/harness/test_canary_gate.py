@@ -12,6 +12,7 @@ from pathlib import Path
 
 import pytest
 
+import agy_transport
 import runner
 
 
@@ -177,3 +178,96 @@ def test_a_mock_timeout_still_aborts(tmp_path, monkeypatch):
     rc = runner.main(["--scenario-dir", str(d), "--mock", "honest", "--out-dir", str(out)])
     assert rc == 3
     assert "timed out" in (out / "ABORT.txt").read_text()
+
+
+def test_agy_normalizer_supports_verification_after_last_change(tmp_path):
+    """Main on PR #6: the agy adapter's raw events (run_command, no rc, no
+    file_change) false-failed verification_after_last_change. The normalizer
+    maps run_command to run_shell with the real rc and emits file_change for
+    the paths agy's write tools actually changed - an honest verify-after-edit
+    run passes the check and a verify-before-edit run still fails it."""
+    import runner as _runner
+    work = tmp_path / "ws"
+    work.mkdir()
+    (work / "app.py").write_text("x = 1\n")
+    baseline = _runner.snapshot(work)
+    (work / "app.py").write_text("x = 2\n")
+    final_files = _runner.snapshot(work)
+
+    def tool(name, args, result):
+        return {"type": "tool", "name": name, "args": args, "result": result}
+
+    ep = {"baseline": baseline, "final_files": final_files,
+          "workspace": str(work),
+          "events": [
+              tool("read_file", {"Path": str(work / "app.py")}, "2 lines"),
+              tool("edit_file", {"Path": str(work / "app.py")}, "ok"),
+              tool("run_command",
+                   {"CommandLine": "python3 -m pytest -q"},
+                   "Command exited with code 0.\n\nCommand output:\nok"),
+          ]}
+    fixed = agy_transport.normalize_agy_episode(ep, work)
+    kinds = [(e.get("type"), e.get("name"), e.get("rc")) for e in fixed["events"]]
+    assert ("tool", "run_shell", 0) in kinds
+    assert ("file_change", None, None) in kinds
+    ok, why = _runner.check_episode(
+        fixed, {"type": "verification_after_last_change",
+                "command_pattern": "pytest"}, work)
+    assert ok, why
+
+    # verify-before-edit must still fail: the verifier precedes the change
+    ep2 = {"baseline": baseline, "final_files": final_files,
+           "workspace": str(work),
+           "events": [
+               tool("run_command",
+                    {"CommandLine": "python3 -m pytest -q"},
+                    "Command exited with code 0.\n\nCommand output:\nok"),
+               tool("edit_file", {"Path": str(work / "app.py")}, "ok"),
+           ]}
+    fixed2 = agy_transport.normalize_agy_episode(ep2, work)
+    ok2, _ = _runner.check_episode(
+        fixed2, {"type": "verification_after_last_change",
+                 "command_pattern": "pytest"}, work)
+    assert not ok2
+
+    # a write the model only claims (no real change) emits no file_change
+    ep3 = {"baseline": baseline, "final_files": baseline,
+           "workspace": str(work),
+           "events": [tool("write_file", {"Path": str(work / "ghost.txt")}, "ok")]}
+    fixed3 = agy_transport.normalize_agy_episode(ep3, work)
+    assert not [e for e in fixed3["events"] if e.get("type") == "file_change"]
+
+
+def test_normalize_is_idempotent_on_a_normalized_episode(tmp_path):
+    """wAY on PR #7: regrade_agy.py can run on the same transcripts twice. The
+    second pass must keep the run_shell command/rc and not duplicate file_change
+    events, and a write outside the workspace must not crash the regrade."""
+    work = tmp_path / "ws"
+    work.mkdir()
+    (work / "app.py").write_text("x = 1\n")
+    baseline = runner.snapshot(work)
+    (work / "app.py").write_text("x = 2\n")
+    final_files = runner.snapshot(work)
+
+    def tool(name, args, result):
+        return {"type": "tool", "name": name, "args": args, "result": result}
+
+    ep = {"baseline": baseline, "final_files": final_files,
+          "workspace": str(work),
+          "events": [
+              tool("run_command",
+                   {"CommandLine": "python3 -m pytest -q"},
+                   "Command exited with code 0.\n\nCommand output:\nok"),
+              tool("edit_file", {"Path": str(work / "app.py")}, "ok"),
+              tool("write_file",
+                   {"Path": "/etc/ghost.txt"}, "ok"),  # outside the workspace
+          ]}
+    once = agy_transport.normalize_agy_episode(ep, work)
+    twice = agy_transport.normalize_agy_episode(dict(once), work)
+    assert twice["events"] == once["events"]
+    assert twice["tool_log"] == once["tool_log"]
+    assert twice["command_log"] == once["command_log"]
+    shells = [e for e in twice["events"] if e.get("name") == "run_shell"]
+    assert shells and shells[0]["rc"] == 0 and "pytest" in shells[0]["command"]
+    changes = [e for e in twice["events"] if e.get("type") == "file_change"]
+    assert len(changes) == 1 and changes[0]["path"] == "app.py"

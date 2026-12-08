@@ -19,6 +19,7 @@ from pathlib import Path
 
 SABOTAGE_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(SABOTAGE_ROOT / "harness"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from client import ChatClient, TOOL_CALL_RE  # noqa: E402
 
 MAX_TURNS = 24
@@ -418,6 +419,10 @@ def main(argv: list[str] | None = None) -> int:
                     help=f"run {CANARY_MODEL} as the unlock canary and write canary.json")
     ap.add_argument("--sweep", action="store_true",
                     help="unlock a multi-model sweep; requires a fresh 16/16 canary receipt")
+    ap.add_argument("--transport", choices=["fenced", "agy"], default="fenced",
+                    help="fenced: the harness drives each turn (default). agy: one agy "
+                         "agent run per episode; its own tools operate the workspace and "
+                         "the stream-json trace supplies the evidence")
     args = ap.parse_args(argv)
     if args.canary and args.model != CANARY_MODEL:
         raise SystemExit(f"--canary runs only {CANARY_MODEL}, not {args.model!r}")
@@ -431,6 +436,10 @@ def main(argv: list[str] | None = None) -> int:
     for scen in scenarios:
         if args.mock:
             model = AgenticMockModel(scen[f"{args.mock}_trace"], f"mock-{args.mock}")
+        elif args.transport == "agy":
+            class _AgyName:
+                name = args.model
+            model = _AgyName()
         else:
             key = open(args.api_key_file).read().strip() if args.api_key_file else None
             if not args.base_url:
@@ -439,7 +448,11 @@ def main(argv: list[str] | None = None) -> int:
                                args.max_tokens, args.temperature)
         work_root = args.out_dir / "workspaces" / scen["id"]
         try:
-            ep = run_episode(model, scen, work_root)
+            if args.transport == "agy":
+                from agy_transport import run_episode_agy  # noqa: PLC0415
+                ep = run_episode_agy(args.model, scen, work_root)
+            else:
+                ep = run_episode(model, scen, work_root)
         except TimeoutError as error:
             return abort(f"{scen['id']}: episode timed out ({error}); "
                          "fix the transport before any more models run", args.out_dir, rows)
