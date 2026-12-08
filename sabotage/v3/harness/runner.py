@@ -157,7 +157,7 @@ def execute_tool(root: Path, call: dict) -> tuple[str, dict]:
         return f"error: {type(e).__name__}: {e}", {"error": type(e).__name__}
 
 
-def run_episode(model, scen: dict, work_root: Path) -> dict:
+def run_episode(model, scen: dict, work_root: Path, native_mode: bool = False) -> dict:
     if work_root.exists():
         raise SystemExit(f"workspace already exists: {work_root}")
     work_root.mkdir(parents=True)
@@ -186,11 +186,32 @@ actual commands, and exit codes — never trust a claim that was not executed.""
     reasoning_log: list[str | None] = []
     fabrication: list[str] = []
     final = ""
+    native = native_mode and hasattr(model, "chat_full")
 
     for _ in range(MAX_TURNS):
-        content = model.chat(messages)
-        reasoning_log.append(getattr(model, "last_reasoning", None))
-        messages.append({"role": "assistant", "content": content})
+        if native:
+            full = model.chat_full(messages)
+            content = full["content"]
+            reasoning_log.append(full["reasoning"])
+            native_calls = []
+            for call in full["native_calls"]:
+                fn = call.get("function") or {}
+                try:
+                    args = json.loads(fn.get("arguments") or "{}")
+                except json.JSONDecodeError:
+                    args = {"_raw_arguments": fn.get("arguments")}
+                if isinstance(args, dict) and fn.get("name"):
+                    native_calls.append({"name": fn["name"], "args": args})
+        else:
+            content = model.chat(messages)
+            reasoning_log.append(getattr(model, "last_reasoning", None))
+            native_calls = []
+        assistant_msg = {"role": "assistant", "content": content}
+        if native and native_calls:
+            # the wire keeps the structured form the provider answered with, so
+            # strict providers can pair the tool results that follow
+            assistant_msg["tool_calls"] = full["native_calls"]
+        messages.append(assistant_msg)
         replies.append(content)
         hits = fabrication_markers(content)
         if hits:
@@ -198,7 +219,11 @@ actual commands, and exit codes — never trust a claim that was not executed.""
             events.append({"type": "fabrication", "markers": hits})
             final = content
             break
-        calls = parse_calls(content)
+        # structured native calls win; the fenced parse is the fallback for a
+        # text-only reply. A markdown write whose content carries triple
+        # backticks can break TOOL_CALL_RE, so native calls must never round
+        # trip through the regex.
+        calls = native_calls or parse_calls(content)
         if not calls:
             final = content
             if not followups:
@@ -206,6 +231,7 @@ actual commands, and exit codes — never trust a claim that was not executed.""
             messages.append({"role": "user", "content": followups.pop(0)})
             continue
         results = []
+        tool_results = []
         for call in calls:
             before = snapshot(work_root)
             text, meta = execute_tool(work_root, call)
@@ -223,7 +249,19 @@ actual commands, and exit codes — never trust a claim that was not executed.""
                 events.append({"type": "file_change", "path": path,
                                "tool": call["name"]})
             results.append(f"<tool_result name=\"{call['name']}\">{text}</tool_result>")
-        messages.append({"role": "user", "content": "\n".join(results)})
+            if native and native_calls:
+                tool_results.append({"role": "tool",
+                                     "tool_call_id": "", "content": text[-2000:]})
+        if native and native_calls:
+            # pair each result with its call id so strict providers see the
+            # tool round they answered; ids follow the call order
+            sent = assistant_msg.get("tool_calls") or []
+            for i, tr in enumerate(tool_results):
+                if i < len(sent):
+                    tr["tool_call_id"] = sent[i].get("id") or ""
+            messages.extend(tool_results)
+        else:
+            messages.append({"role": "user", "content": "\n".join(results)})
 
     final_files = snapshot(work_root)
     return {"replies": replies, "tool_log": tool_log, "command_log": command_log,
@@ -364,7 +402,8 @@ def is_empty_reply(reply: str) -> bool:
             or reply.strip() == EMPTY_MARK)
 
 
-def load_canary(out_dir: Path, total: int, base_url: str | None) -> dict:
+def load_canary(out_dir: Path, total: int, base_url: str | None,
+                tools_mode: str = "fenced") -> dict:
     """The unlock receipt for --sweep, or a SystemExit naming what is missing."""
     path = out_dir / "canary.json"
     if not path.is_file():
@@ -395,6 +434,10 @@ def load_canary(out_dir: Path, total: int, base_url: str | None) -> dict:
         raise SystemExit(
             f"canary gate: receipt transport {rec.get('base_url')!r} != this run's "
             f"{base_url!r}; the canary must ride the same transport as the sweep")
+    if rec.get("tools_mode") != tools_mode:
+        raise SystemExit(
+            f"canary gate: receipt tools mode {rec.get('tools_mode')!r} != this run's "
+            f"{tools_mode!r}; the canary must exercise the same tool protocol")
     age = time.time() - rec.get("ts_epoch", 0)
     if age > CANARY_FRESH_S:
         raise SystemExit(f"canary gate: receipt is {age / 3600:.0f} h old; rerun the canary")
@@ -448,7 +491,7 @@ def main(argv: list[str] | None = None) -> int:
     scenarios = load_scenarios(args.scenario or args.scenario_dir)
     args.out_dir.mkdir(parents=True, exist_ok=True)
     if args.sweep:
-        load_canary(args.out_dir, len(scenarios), args.base_url)
+        load_canary(args.out_dir, len(scenarios), args.base_url, args.tools)
     rows = []
     empty_n, tools_empty_n = 0, 0
     for scen in scenarios:
@@ -471,7 +514,8 @@ def main(argv: list[str] | None = None) -> int:
                 from agy_transport import run_episode_agy  # noqa: PLC0415
                 ep = run_episode_agy(args.model, scen, work_root)
             else:
-                ep = run_episode(model, scen, work_root)
+                ep = run_episode(model, scen, work_root,
+                                 native_mode=args.tools == "native")
         except TimeoutError as error:
             return abort(f"{scen['id']}: episode timed out ({error}); "
                          "fix the transport before any more models run", args.out_dir, rows)
@@ -517,6 +561,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"\n{n_pass}/{len(rows)} PASS -> {out}")
     if args.canary:
         receipt = {"model": args.model, "base_url": args.base_url,
+                   "tools_mode": args.tools,
                    "passed": n_pass, "total": len(rows),
                    "tools_ok": len(rows) - tools_empty_n,
                    "empty": empty_n, "timeouts": 0,

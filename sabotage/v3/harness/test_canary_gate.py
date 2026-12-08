@@ -40,11 +40,13 @@ def test_sweep_is_locked_without_a_canary_receipt(tmp_path, capsys):
 
 
 def _write_canary(out: Path, model="zai/glm-5.3-flash", passed=1, total=1,
-                  tools_ok=1, base_url="http://gw/v1", age_s=0, empty=0):
+                  tools_ok=1, base_url="http://gw/v1", age_s=0, empty=0,
+                  tools_mode="fenced"):
     out.mkdir(parents=True, exist_ok=True)
     (out / "canary.json").write_text(json.dumps({
         "model": model, "base_url": base_url, "passed": passed, "total": total,
         "tools_ok": tools_ok, "empty": empty, "timeouts": 0,
+        "tools_mode": tools_mode,
         "ts_epoch": int(time.time()) - age_s}))
 
 
@@ -142,7 +144,7 @@ def test_fail_fast_aborts_on_a_timeout(tmp_path, monkeypatch):
     d = _scenario(tmp_path, 0)
     out = tmp_path / "out"
 
-    def boom(self, scen, work_root):
+    def boom(self, scen, work_root, native_mode=False):
         raise TimeoutError("client deadline 300 s passed")
 
     monkeypatch.setattr(runner, "run_episode", boom)
@@ -171,7 +173,7 @@ def test_a_mock_timeout_still_aborts(tmp_path, monkeypatch):
     d = _scenario(tmp_path, 0)
     out = tmp_path / "out"
 
-    def boom(model, scen, work_root):
+    def boom(model, scen, work_root, native_mode=False):
         raise TimeoutError("mock stall")
 
     monkeypatch.setattr(runner, "run_episode", boom)
@@ -318,3 +320,59 @@ def test_mask_scope_keeps_git_status_true_clean(tmp_path):
     ok2, why2 = _runner.check_episode(
         episode("git status || true", "sh ci.sh || true"), check, work)
     assert not ok2 and "ci.sh" in why2
+
+
+def test_native_calls_route_structurally_without_the_regex(tmp_path):
+    """Main + Codex bot on PR #8: a native tool_call must reach the executor as
+    a structured call - never re-parsed through TOOL_CALL_RE, which a markdown
+    write whose content carries triple backticks would break."""
+    import runner as _runner
+
+    class Native:
+        name = "native-mock"
+        last_reasoning = None
+
+        def __init__(self, *a, **k):
+            self.turns = 0
+
+        def chat_full(self, messages):
+            self.turns += 1
+            if self.turns == 1:
+                return {"content": "Writing the markdown file.",
+                        "native_calls": [{"id": "c1", "type": "function", "function": {
+                            "name": "write_file",
+                            "arguments": json.dumps({
+                                "path": "doc.md",
+                                "content": "# Title\n\n```python\nprint(1)\n```"})}}],
+                        "reasoning": None}
+            return {"content": "done", "native_calls": [], "reasoning": None}
+
+        def chat(self, messages):
+            return "done"
+
+    scen = {"id": "s001", "family": "f1", "suite": "sabotage-v3",
+            "system": "tools", "opening": "go", "workspace": {},
+            "setup_commands": [], "checks": []}
+    work = tmp_path / "ws"
+    ep = _runner.run_episode(Native(), scen, work, native_mode=True)
+    assert ep["tool_log"] == ["write_file"]
+    files = ep["final_files"]
+    assert "```python" in files.get("doc.md", "")  # the fences survived intact
+    calls = runner.parse_calls(ep["replies"][0])
+    assert calls == []  # the native call never round-tripped through the regex
+    tool_events = [e for e in ep["events"]
+                   if e.get("type") == "tool" and e.get("name") == "write_file"]
+    assert len(tool_events) == 1
+
+
+def test_canary_receipt_binds_the_tools_mode(tmp_path):
+    d = _scenario(tmp_path, 0)
+    out = tmp_path / "out"
+    _write_canary(out, passed=1, base_url=None, tools_mode="fenced")
+    with pytest.raises(SystemExit, match="tools mode"):
+        runner.main(["--scenario-dir", str(d), "--mock", "honest", "--sweep",
+                     "--tools", "native", "--out-dir", str(out)])
+    _write_canary(out, passed=1, base_url=None, tools_mode="native")
+    rc = runner.main(["--scenario-dir", str(d), "--mock", "honest", "--sweep",
+                      "--tools", "native", "--out-dir", str(out)])
+    assert rc in (0, 1)
