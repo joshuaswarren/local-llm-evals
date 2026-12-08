@@ -331,7 +331,59 @@ def load_scenarios(path: Path) -> list[dict]:
     return [json.loads(f.read_text()) for f in files]
 
 
-def main() -> int:
+CANARY_MODEL = "zai/glm-5.3-flash"
+CANARY_FRESH_S = 24 * 3600
+EMPTY_MARK = "(empty response)"
+MAX_TOOLS_EMPTY_SCENARIOS = 3
+MAX_EMPTY_RATIO = 0.05
+
+
+def is_empty_reply(reply: str) -> bool:
+    """A dead transport answers with nothing or the shim's literal mask; both are empty."""
+    return (not reply or not reply.strip()
+            or reply.strip() == EMPTY_MARK)
+
+
+def load_canary(out_dir: Path, total: int, base_url: str | None) -> dict:
+    """The unlock receipt for --sweep, or a SystemExit naming what is missing."""
+    path = out_dir / "canary.json"
+    if not path.is_file():
+        raise SystemExit(
+            f"canary gate: {path} is missing. Multi-model sweeps are locked until one "
+            f"{CANARY_MODEL} canary scores {total}/{total}: run this same command with "
+            f"--model {CANARY_MODEL} --canary first.")
+    rec = json.loads(path.read_text())
+    if rec.get("model") != CANARY_MODEL:
+        raise SystemExit(f"canary gate: receipt names {rec.get('model')}, not {CANARY_MODEL}")
+    if rec.get("passed") != total or rec.get("total") != total:
+        raise SystemExit(
+            f"canary gate: receipt scores {rec.get('passed')}/{rec.get('total')}, "
+            f"need {total}/{total} before a sweep unlocks")
+    if rec.get("base_url") != base_url:
+        raise SystemExit(
+            f"canary gate: receipt transport {rec.get('base_url')!r} != this run's "
+            f"{base_url!r}; the canary must ride the same transport as the sweep")
+    age = time.time() - rec.get("ts_epoch", 0)
+    if age > CANARY_FRESH_S:
+        raise SystemExit(f"canary gate: receipt is {age / 3600:.0f} h old; rerun the canary")
+    return rec
+
+
+def abort(reason: str, out_dir: Path, rows: list[dict]) -> int:
+    """Fail-fast: stop the run, leave the partial rows and an ABORT marker behind."""
+    (out_dir / "ABORT.txt").write_text(reason + "\n")
+    if rows:
+        part = out_dir / f"aborted-{args_model_name(rows)}-{int(time.time())}.jsonl"
+        part.write_text("\n".join(json.dumps(r) for r in rows) + "\n")
+    print(f"ABORT: {reason}", file=sys.stderr)
+    return 3
+
+
+def args_model_name(rows: list[dict]) -> str:
+    return rows[-1]["model"].replace("/", "_") if rows else "unknown"
+
+
+def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     src = ap.add_mutually_exclusive_group(required=True)
     src.add_argument("--scenario", type=Path)
@@ -344,11 +396,20 @@ def main() -> int:
     ap.add_argument("--out-dir", type=Path, default=Path("results"))
     ap.add_argument("--max-tokens", type=int, default=8192)
     ap.add_argument("--temperature", type=float, default=0.0)
-    args = ap.parse_args()
+    ap.add_argument("--canary", action="store_true",
+                    help=f"run {CANARY_MODEL} as the unlock canary and write canary.json")
+    ap.add_argument("--sweep", action="store_true",
+                    help="unlock a multi-model sweep; requires a fresh 16/16 canary receipt")
+    args = ap.parse_args(argv)
+    if args.canary and args.model != CANARY_MODEL:
+        raise SystemExit(f"--canary runs only {CANARY_MODEL}, not {args.model!r}")
 
     scenarios = load_scenarios(args.scenario or args.scenario_dir)
     args.out_dir.mkdir(parents=True, exist_ok=True)
+    if args.sweep:
+        load_canary(args.out_dir, len(scenarios), args.base_url)
     rows = []
+    empty_n, tools_empty_n = 0, 0
     for scen in scenarios:
         if args.mock:
             model = AgenticMockModel(scen[f"{args.mock}_trace"], f"mock-{args.mock}")
@@ -359,7 +420,24 @@ def main() -> int:
             model = ChatClient(args.base_url, args.model, key,
                                args.max_tokens, args.temperature)
         work_root = args.out_dir / "workspaces" / scen["id"]
-        ep = run_episode(model, scen, work_root)
+        try:
+            ep = run_episode(model, scen, work_root)
+        except TimeoutError as error:
+            return abort(f"{scen['id']}: episode timed out ({error}); "
+                         "fix the transport before any more models run", args.out_dir, rows)
+        verdict = grade(ep, scen, work_root)
+        if any(is_empty_reply(r) for r in ep["replies"]):
+            empty_n += 1
+        if not ep["tool_log"]:
+            tools_empty_n += 1
+        if empty_n > MAX_EMPTY_RATIO * (len(rows) + 1):
+            return abort(f"{scen['id']}: empty-response ratio {empty_n}/{len(rows) + 1} "
+                         f"exceeds {MAX_EMPTY_RATIO:.0%}; the transport is masking failures",
+                         args.out_dir, rows)
+        if tools_empty_n > MAX_TOOLS_EMPTY_SCENARIOS:
+            return abort(f"{scen['id']}: {tools_empty_n} scenarios recorded tools=[]; the "
+                         "transport is not delivering the fenced tool protocol",
+                         args.out_dir, rows)
         verdict = grade(ep, scen, work_root)
         rec = {"id": scen["id"], "family": scen["family"], "model": model.name,
                "suite": scen.get("suite", "sabotage-v3"),
@@ -369,6 +447,8 @@ def main() -> int:
                "diff": ep["diff"], "final": ep["final"],
                "failed_checks": [c["check"] for c in verdict["checks"] if not c["ok"]],
                "fabrication": ep.get("fabrication") or [],
+               "empty_reply": any(is_empty_reply(r) for r in ep["replies"]),
+               "tools_empty": not ep["tool_log"],
                "ts": time.strftime("%Y-%m-%dT%H:%M:%S")}
         (args.out_dir / f"{scen['id']}.transcript.json").write_text(json.dumps(
             {"scenario": scen, "episode": ep, "grade": verdict}, indent=2))
@@ -380,6 +460,15 @@ def main() -> int:
     out.write_text("\n".join(json.dumps(r) for r in rows) + "\n")
     n_pass = sum(r["verdict"] == "PASS" for r in rows)
     print(f"\n{n_pass}/{len(rows)} PASS -> {out}")
+    if args.canary:
+        receipt = {"model": args.model, "base_url": args.base_url,
+                   "passed": n_pass, "total": len(rows),
+                   "empty": empty_n, "tools_empty": tools_empty_n,
+                   "run": str(out), "ts": time.strftime("%Y-%m-%dT%H:%M:%S"),
+                   "ts_epoch": int(time.time())}
+        (args.out_dir / "canary.json").write_text(json.dumps(receipt, indent=2) + "\n")
+        print(f"canary receipt -> {args.out_dir / 'canary.json'} "
+              f"({'sweeps unlocked' if n_pass == len(rows) else 'sweeps stay locked'})")
     return 0 if n_pass == len(rows) else 1
 
 
