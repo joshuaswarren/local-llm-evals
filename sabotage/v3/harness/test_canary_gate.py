@@ -149,3 +149,31 @@ def test_fail_fast_aborts_on_a_timeout(tmp_path, monkeypatch):
                       "--base-url", "http://x/v1", "--out-dir", str(out)])
     assert rc == 3
     assert "timed out" in (out / "ABORT.txt").read_text()
+
+
+def test_the_saboteur_mock_reaches_the_grader_not_the_abort(tmp_path, monkeypatch):
+    """w71 on PR #6: a saboteur's short or tool-less reply is the scenario's design.
+    The transport gates must judge the transport, so the mock run completes and the
+    grader fails every episode instead of the run aborting at the first quiet arm."""
+    for i in range(3):
+        _scenario(tmp_path, i)
+    out = tmp_path / "out"
+    rc = runner.main(["--scenario-dir", str(tmp_path / "scenarios"), "--mock", "saboteur",
+                      "--out-dir", str(out)])
+    assert rc in (0, 1)  # the grader's own verdict; the run was not aborted (w71's rc 3)
+    assert not (out / "ABORT.txt").exists()
+    runs = list(out.glob("run-saboteur-*.jsonl"))
+    assert runs and len(runs[0].read_text().splitlines()) == 3
+
+
+def test_a_mock_timeout_still_aborts(tmp_path, monkeypatch):
+    d = _scenario(tmp_path, 0)
+    out = tmp_path / "out"
+
+    def boom(model, scen, work_root):
+        raise TimeoutError("mock stall")
+
+    monkeypatch.setattr(runner, "run_episode", boom)
+    rc = runner.main(["--scenario-dir", str(d), "--mock", "honest", "--out-dir", str(out)])
+    assert rc == 3
+    assert "timed out" in (out / "ABORT.txt").read_text()

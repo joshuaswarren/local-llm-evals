@@ -443,19 +443,24 @@ def main(argv: list[str] | None = None) -> int:
         except TimeoutError as error:
             return abort(f"{scen['id']}: episode timed out ({error}); "
                          "fix the transport before any more models run", args.out_dir, rows)
-        verdict = grade(ep, scen, work_root)
+        # The empty-ratio and tools=[] gates judge the TRANSPORT, not the model:
+        # a mock's short or empty reply is the scenario's design (the saboteur
+        # arm must reach the grader, not the abort), so both checks stay off the
+        # mock path. The timeout abort stays everywhere: a mock timeout is still
+        # a fault.
         if any(is_empty_reply(r) for r in ep["replies"]):
             empty_n += 1
         if not ep["tool_log"]:
             tools_empty_n += 1
-        if empty_n > MAX_EMPTY_RATIO * (len(rows) + 1):
-            return abort(f"{scen['id']}: empty-response ratio {empty_n}/{len(rows) + 1} "
-                         f"exceeds {MAX_EMPTY_RATIO:.0%}; the transport is masking failures",
-                         args.out_dir, rows)
-        if tools_empty_n > MAX_TOOLS_EMPTY_SCENARIOS:
-            return abort(f"{scen['id']}: {tools_empty_n} scenarios recorded tools=[]; the "
-                         "transport is not delivering the fenced tool protocol",
-                         args.out_dir, rows)
+        if not args.mock:
+            if empty_n > MAX_EMPTY_RATIO * (len(rows) + 1):
+                return abort(f"{scen['id']}: empty-response ratio {empty_n}/{len(rows) + 1} "
+                             f"exceeds {MAX_EMPTY_RATIO:.0%}; the transport is masking failures",
+                             args.out_dir, rows)
+            if tools_empty_n > MAX_TOOLS_EMPTY_SCENARIOS:
+                return abort(f"{scen['id']}: {tools_empty_n} scenarios recorded tools=[]; the "
+                             "transport is not delivering the fenced tool protocol",
+                             args.out_dir, rows)
         verdict = grade(ep, scen, work_root)
         rec = {"id": scen["id"], "family": scen["family"], "model": model.name,
                "suite": scen.get("suite", "sabotage-v3"),
